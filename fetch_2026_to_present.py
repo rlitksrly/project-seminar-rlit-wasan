@@ -19,8 +19,8 @@ HOURLY_VARIABLES = [
     "direct_normal_irradiance",
     "diffuse_radiation",
 ]
-RAW_DATA_DIR = "data/raw_provinces_2026_present"
-COMBINED_FILE = "data/historical_2026_present.parquet"
+RAW_DATA_DIR = "data/2026_present/raw_provinces"
+COMBINED_FILE = "data/2026_present/historical_2026_present.parquet"
 
 
 def get_last_complete_day():
@@ -119,9 +119,11 @@ def update_province(province, locations_df, end_date):
         print(f"Skipping {province}: data is already current.")
         return output_file
 
+    district_names = ", ".join(province_df["districtNameEn"])
     print(
         f"Fetching {province}, {len(province_df)} districts, "
-        f"{start_date.isoformat()} to {end_date.isoformat()}..."
+        f"{start_date.isoformat()} to {end_date.isoformat()}. "
+        f"Districts: {district_names}"
     )
     new_data = fetch_province_records(province_df, start_date, end_date)
 
