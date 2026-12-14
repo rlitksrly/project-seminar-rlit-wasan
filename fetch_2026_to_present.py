@@ -8,6 +8,7 @@ import requests
 
 START_DATE = date(2026, 1, 1)
 LOOKBACK_DAYS = 7
+REQUEST_ATTEMPTS = 3
 BANGKOK_TIMEZONE = timezone(timedelta(hours=7))
 ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 HOURLY_VARIABLES = [
@@ -21,6 +22,24 @@ HOURLY_VARIABLES = [
 ]
 RAW_DATA_DIR = "data/2026_present/raw_provinces"
 COMBINED_FILE = "data/2026_present/historical_2026_present.parquet"
+
+
+def request_open_meteo(params):
+    for attempt in range(1, REQUEST_ATTEMPTS + 1):
+        try:
+            response = requests.get(ARCHIVE_URL, params=params, timeout=180)
+            response.raise_for_status()
+            return response
+        except (requests.Timeout, requests.ConnectionError):
+            if attempt == REQUEST_ATTEMPTS:
+                raise
+
+            delay = 5 * (2 ** (attempt - 1))
+            print(
+                f"Open-Meteo request failed; retrying "
+                f"({attempt + 1}/{REQUEST_ATTEMPTS}) in {delay} seconds."
+            )
+            time.sleep(delay)
 
 
 def get_last_complete_day():
@@ -48,8 +67,7 @@ def fetch_province_records(province_df, start_date, end_date):
         "hourly": ",".join(HOURLY_VARIABLES),
         "timezone": "Asia/Bangkok",
     }
-    response = requests.get(ARCHIVE_URL, params=params, timeout=180)
-    response.raise_for_status()
+    response = request_open_meteo(params)
     data = response.json()
 
     if isinstance(data, dict):
