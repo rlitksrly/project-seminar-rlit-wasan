@@ -1,0 +1,63 @@
+name: Open-Meteo schedule smoke test
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: open-meteo-schedule-smoke-test
+  cancel-in-progress: false
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch one Open-Meteo archive sample
+        run: |
+          echo "Trigger: $GITHUB_EVENT_NAME"
+          python - <<'PY'
+          import json
+          from datetime import datetime, timezone
+          from urllib.parse import urlencode
+          from urllib.request import urlopen
+
+          params = {
+              "latitude": "15.1",
+              "longitude": "100.3",
+              "start_date": "2025-01-01",
+              "end_date": "2025-01-01",
+              "hourly": "temperature_2m",
+              "timezone": "Asia/Bangkok",
+          }
+          url = (
+              "https://archive-api.open-meteo.com/v1/archive?"
+              + urlencode(params)
+          )
+          with urlopen(url, timeout=30) as response:
+              data = json.load(response)
+
+          if data.get("error"):
+              raise RuntimeError(f"Open-Meteo API error: {data.get('reason')}")
+
+          hourly = data.get("hourly", {})
+          times = hourly.get("time")
+          temperatures = hourly.get("temperature_2m")
+          if not isinstance(times, list) or not isinstance(temperatures, list):
+              raise RuntimeError("Open-Meteo response is missing hourly data.")
+          if len(times) != 24 or len(temperatures) != 24:
+              raise RuntimeError(
+                  f"Expected 24 hourly values; got {len(times)} times and "
+                  f"{len(temperatures)} temperatures."
+              )
+
+          print(f"UTC started: {datetime.now(timezone.utc).isoformat()}")
+          print(
+              f"Open-Meteo OK: {len(times)} hourly temperatures for "
+              f"{times[0][:10]} at 15.1, 100.3."
+          )
+          print(f"First temperature: {temperatures[0]} C")
+          PY
