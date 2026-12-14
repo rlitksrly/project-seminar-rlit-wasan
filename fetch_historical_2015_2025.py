@@ -10,6 +10,7 @@ import requests
 START_YEAR = 2015
 END_YEAR = 2025
 MAX_YEARLY_CHUNKS_PER_RUN = int(os.getenv("HISTORICAL_CHUNKS_PER_RUN", "5"))
+REQUEST_ATTEMPTS = 3
 RAW_DATA_DIR = "data/2015_2025/raw_provinces"
 YEARLY_CHUNK_DIR = "data/2015_2025/yearly_chunks"
 COMBINED_FILE = "data/2015_2025/historical_2015_2025.parquet"
@@ -23,6 +24,24 @@ HOURLY_VARIABLES = [
     "direct_normal_irradiance",
     "diffuse_radiation",
 ]
+
+
+def request_open_meteo(params):
+    for attempt in range(1, REQUEST_ATTEMPTS + 1):
+        try:
+            response = requests.get(ARCHIVE_URL, params=params, timeout=180)
+            response.raise_for_status()
+            return response
+        except (requests.Timeout, requests.ConnectionError):
+            if attempt == REQUEST_ATTEMPTS:
+                raise
+
+            delay = 5 * (2 ** (attempt - 1))
+            print(
+                f"Open-Meteo request failed; retrying "
+                f"({attempt + 1}/{REQUEST_ATTEMPTS}) in {delay} seconds."
+            )
+            time.sleep(delay)
 
 
 def write_parquet_atomic(dataframe, output_file):
@@ -74,8 +93,7 @@ def fetch_province_year(province_df, year):
         "timezone": "Asia/Bangkok",
     }
 
-    response = requests.get(ARCHIVE_URL, params=params, timeout=180)
-    response.raise_for_status()
+    response = request_open_meteo(params)
     data = response.json()
 
     if isinstance(data, dict):
