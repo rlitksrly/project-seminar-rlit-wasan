@@ -32,16 +32,11 @@ jobs:
       - name: Update 2026 data
         run: python fetch_2026_to_present.py
 
-      - name: Backfill historical data
-        run: python fetch_historical_2015_2025.py
-        env:
-          HISTORICAL_CHUNKS_PER_RUN: "5"
-
       - name: Save updated data and checkpoints
         if: always()
         run: |
-          mkdir -p data/2015_2025 data/2026_present
-          git add -f -A -- data/2015_2025 data/2026_present
+          mkdir -p data/2026_present
+          git add -f -A -- data/2026_present
           if git diff --cached --quiet; then
             echo "No data changes to commit."
             exit 0

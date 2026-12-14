@@ -1,15 +1,13 @@
-name: Open-Meteo schedule smoke test
+name: Open-Meteo API smoke test
 
 on:
-  schedule:
-    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: open-meteo-schedule-smoke-test
+  group: open-meteo-api-smoke-test
   cancel-in-progress: false
 
 jobs:
