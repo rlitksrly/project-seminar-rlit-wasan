@@ -9,7 +9,7 @@ import requests
 
 START_YEAR = 2015
 END_YEAR = 2025
-MAX_YEARLY_CHUNKS_PER_RUN = int(os.getenv("HISTORICAL_CHUNKS_PER_RUN", "5"))
+MAX_YEARLY_CHUNKS_PER_RUN = int(os.getenv("HISTORICAL_CHUNKS_PER_RUN", "10"))
 REQUEST_ATTEMPTS = 3
 RAW_DATA_DIR = "data/2015_2025/raw_provinces"
 YEARLY_CHUNK_DIR = "data/2015_2025/yearly_chunks"
