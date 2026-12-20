@@ -1,4 +1,7 @@
 __pycache__/
+archive/python-cache/
+analytics/results/
+analytics/reports/
 *.py[cod]
 .venv/
 venv/
