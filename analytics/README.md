@@ -69,11 +69,14 @@ analytics\.venv\Scripts\python.exe -m pip install -r analytics\requirements.txt
 analytics\.venv\Scripts\python.exe -m analytics.train
 ```
 
-Machine-readable outputs are written to `analytics/results/`. A separate
-human-readable report is generated at `analytics/reports/index.html`, with
-model comparison plots, confusion matrices, and anomaly-alert counts. Open
-that HTML file in a browser after a run. Generated results and reports are
-excluded from Git.
+Machine-readable outputs are written to `analytics/results/`. A Thai-language
+report is generated at `analytics/reports/index.html`. It explains the metrics
+and temporal split, summarizes the selected models, compares them with a
+previous-day persistence baseline, and includes actual-versus-predicted and
+residual plots plus monthly and district-level error summaries. Classification
+confusion matrices and anomaly-alert counts are also included. Open the HTML
+file in a browser after a run. Generated results and reports are excluded from
+Git.
 
 The experiment is designed so GPT, OpenWorker, Hermes, and ZeroClaw can inspect
 or rerun the same local pipeline. It does not call external LLM APIs or send

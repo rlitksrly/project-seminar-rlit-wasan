@@ -1,361 +1,6458 @@
 <!doctype html>
-<html lang="en">
+<html lang="th">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Weather analytics results</title>
+  <meta name="description" content="สรุปผลการทดลองพยากรณ์อากาศและการตรวจจับความผิดปกติ">
+  <title>สรุปผลการวิเคราะห์สภาพอากาศ</title>
   <style>
-    body { font: 16px/1.55 system-ui, sans-serif; margin: 2rem auto; max-width: 1200px; padding: 0 1rem; color: #20242a; }
-    h1, h2 { color: #19324d; }
-    .note { background: #fff4d6; border-left: 4px solid #d59b23; padding: .8rem 1rem; }
-    .metrics { border-collapse: collapse; width: 100%; margin: 1rem 0 2rem; }
-    .metrics th, .metrics td { border: 1px solid #d7dce2; padding: .45rem .6rem; text-align: left; }
+    :root { color-scheme: light; --ink: #20242a; --muted: #526170; --blue: #19324d; --line: #d7dce2; --panel: #f5f8fb; }
+    body { font: 16px/1.7 Tahoma, "Leelawadee UI", sans-serif; margin: 0 auto; max-width: 1120px; padding: 0 1.2rem 3rem; color: var(--ink); }
+    h1, h2, h3 { color: var(--blue); line-height: 1.35; }
+    h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin-bottom: .4rem; }
+    h2 { margin-top: 2.5rem; border-bottom: 2px solid #e5ebf1; padding-bottom: .4rem; }
+    h3 { margin-top: 1.8rem; }
+    p, li { max-width: 88ch; }
+    .hero { padding: 2.2rem 0 1rem; }
+    .subtitle, .muted { color: var(--muted); }
+    nav { position: sticky; top: 0; z-index: 2; background: #fff; border-block: 1px solid var(--line); padding: .65rem 0; display: flex; flex-wrap: wrap; gap: .45rem 1rem; }
+    nav a { color: #15598a; text-decoration: none; font-weight: 600; }
+    nav a:hover { text-decoration: underline; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin: 1.2rem 0; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; }
+    .card strong { display: block; color: var(--blue); font-size: 1.12rem; }
+    .note { background: #fff4d6; border-left: 5px solid #d59b23; padding: .85rem 1rem; margin: 1rem 0; }
+    .takeaway { background: #edf7f0; border-left: 5px solid #4d9560; padding: .85rem 1rem; margin: 1rem 0; }
+    .table-wrap { overflow-x: auto; margin: .8rem 0 1.2rem; }
+    .metrics { border-collapse: collapse; width: 100%; min-width: 640px; }
+    .metrics th, .metrics td { border: 1px solid var(--line); padding: .55rem .65rem; text-align: left; vertical-align: top; }
     .metrics th { background: #edf2f7; }
-    img { display: block; max-width: 100%; height: auto; margin: 1rem 0 2rem; border: 1px solid #e1e5ea; }
-    .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+    .metrics tr:nth-child(even) { background: #fafbfd; }
+    figure { margin: 1rem 0 1.5rem; }
+    figure img { display: block; max-width: 100%; height: auto; margin: .5rem auto; border: 1px solid #e1e5ea; }
+    figcaption { color: var(--muted); font-size: .94rem; }
+    .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+    details { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: .7rem .9rem; margin: 1rem 0; }
+    summary { color: var(--blue); cursor: pointer; font-weight: 700; }
+    .timeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .8rem; margin: 1rem 0; }
+    .timeline div { background: var(--panel); border-top: 4px solid #3973ac; padding: .8rem; }
     code { background: #f0f2f4; padding: .1rem .25rem; }
+    footer { border-top: 1px solid var(--line); margin-top: 3rem; padding-top: 1rem; color: var(--muted); }
+    @media (max-width: 600px) { body { padding-inline: .8rem; } nav { position: static; } }
   </style>
 </head>
 <body>
-  <h1>Weather analytics results</h1>
-  <p>Data window: 2020-2026.
-     Train targets: 2020-2024;
-     validation: 2025; test: 2026 through 2026-12-19.</p>
-  <p>Rows — train: 169,260,
-     validation: 33,945,
-     test: 32,829.</p>
-  <p class="note">ET0 is an FAO-56 estimate, not measured evapotranspiration.
-     Storm-like alerts are proxies because rainfall and pressure are unavailable.
-     The 2026 test period is partial and should not be compared as a full-year score.</p>
+  <header class="hero">
+    <p class="subtitle">รายงานผลการทดลองข้อมูลสภาพอากาศระดับอำเภอ-วัน</p>
+    <h1>พยากรณ์อากาศและตรวจจับความผิดปกติ</h1>
+    <p>อ่านภาพรวมและข้อสรุปได้ก่อน แล้วจึงเปิดดูกราฟและตารางรายละเอียดตามต้องการ</p>
+  </header>
+  <nav aria-label="สารบัญ">
+    <a href="#overview">ภาพรวม</a>
+    <a href="#method">วิธีทดลอง</a>
+    <a href="#regression">พยากรณ์ต่อเนื่อง</a>
+    <a href="#baseline">เทียบ baseline</a>
+    <a href="#diagnostics">วิเคราะห์ข้อผิดพลาด</a>
+    <a href="#classification">จำแนกความผันผวน</a>
+    <a href="#anomalies">แจ้งเตือนความผิดปกติ</a>
+    <a href="#next-steps">งานต่อยอด</a>
+  </nav>
 
-  <h2>Regression comparison</h2>
-  <p>Model selection uses 2025 validation RMSE; 2026 is held out for final testing.</p>
-  <img src="regression_metrics.png" alt="Regression metrics by model, target, and split">
-  <table border="1" class="dataframe metrics">
+  <main>
+    <section id="overview">
+      <h2>สรุปผลสำคัญ</h2>
+      <div class="cards">
+        <div class="card"><strong>ฝึกสอน</strong>2020–2024 · 169,260 ตัวอย่าง</div>
+        <div class="card"><strong>ตรวจสอบ</strong>ปี 2025 · 33,945 ตัวอย่าง</div>
+        <div class="card"><strong>ทดสอบ</strong>ปี 2026 ถึง 2026-12-19 · 32,829 ตัวอย่าง</div>
+      </div>
+      <p>ระบบพยากรณ์ค่าของวันถัดไปจากข้อมูลวันปัจจุบันและ 6 วันก่อนหน้า เลือกโมเดลด้วยผลปี 2025 แล้วรายงานผลที่กันไว้ในปี 2026</p>
+      <div class="takeaway"><strong>โมเดลที่เลือกและผลบนชุดทดสอบ</strong><div class="table-wrap"><table class="dataframe metrics">
   <thead>
     <tr style="text-align: right;">
-      <th>model</th>
-      <th>split_validation</th>
-      <th>target</th>
-      <th>mae_validation</th>
-      <th>rmse_validation</th>
-      <th>r2_validation</th>
-      <th>split_test</th>
-      <th>mae_test</th>
-      <th>rmse_test</th>
-      <th>r2_test</th>
+      <th>เป้าหมาย</th>
+      <th>โมเดลที่เลือก</th>
+      <th>MAE ปี 2025</th>
+      <th>RMSE ปี 2025</th>
+      <th>R² ปี 2025</th>
+      <th>MAE ปี 2026</th>
+      <th>RMSE ปี 2026</th>
+      <th>R² ปี 2026</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td>Linear</td>
-      <td>validation</td>
-      <td>Mean temperature (°C)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Multi-Output LSTM</td>
+      <td>2.037</td>
+      <td>2.826</td>
+      <td>0.334</td>
+      <td>1.793</td>
+      <td>2.601</td>
+      <td>0.425</td>
+    </tr>
+    <tr>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Linear Regression</td>
       <td>0.590</td>
       <td>0.766</td>
       <td>0.925</td>
-      <td>test</td>
       <td>0.542</td>
       <td>0.706</td>
       <td>0.932</td>
     </tr>
     <tr>
-      <td>LSTM</td>
-      <td>validation</td>
-      <td>FAO-56 ET0 (mm/day)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Multi-Output LSTM</td>
       <td>0.677</td>
       <td>0.912</td>
       <td>0.720</td>
-      <td>test</td>
       <td>0.688</td>
       <td>0.925</td>
       <td>0.780</td>
     </tr>
-    <tr>
-      <td>LSTM</td>
-      <td>validation</td>
-      <td>Solar irradiation (MJ/m²/day)</td>
-      <td>2.037</td>
-      <td>2.826</td>
-      <td>0.334</td>
-      <td>test</td>
-      <td>1.793</td>
-      <td>2.601</td>
-      <td>0.425</td>
-    </tr>
   </tbody>
-</table>
-  <details><summary>All regression metrics</summary><table border="1" class="dataframe metrics">
+</table></div></div>
+      <p class="note"><strong>ข้อจำกัดสำคัญ:</strong> ET0 เป็นค่าประมาณอ้างอิง ไม่ใช่การวัดจริง; การแจ้งเตือนคล้ายพายุเป็น proxy เพราะไม่มีข้อมูลฝนและความกดอากาศ; ผลปี 2026 เป็นข้อมูลบางส่วนถึง 2026-12-19 จึงไม่ควรเทียบกับผลเต็มปีโดยตรง</p>
+    </section>
+
+    <section id="method">
+      <h2>ข้อมูลและหลักการแบ่งชุด</h2>
+      <div class="timeline">
+        <div><strong>Train · 2020–2024</strong><br>ใช้ฝึกโมเดลและคำนวณ scaler/เกณฑ์ต่าง ๆ</div>
+        <div><strong>Validation · 2025</strong><br>ใช้เลือกโมเดลและกำหนดจุดหยุดฝึก LSTM</div>
+        <div><strong>Test · 2026</strong><br>กันไว้ประเมินผลหลังเลือกโมเดลแล้ว</div>
+      </div>
+      <p>การแบ่งใช้วันที่ของเป้าหมายตามลำดับเวลา ไม่สุ่มสลับแถว เพื่อไม่ให้ข้อมูลอนาคตปะปนในชุดฝึก หน่วยข้อมูลคือหนึ่งอำเภอในหนึ่งวัน โดยนำตัวแปรรายวันย้อนหลัง 7 วันมาทำนายวันถัดไป</p>
+      <p>เปรียบเทียบการพยากรณ์ต่อเนื่อง 4 วิธี ได้แก่ Multiple Linear Regression, LightGBM, XGBoost และ Multi-Output LSTM ซึ่ง LSTM พยากรณ์ทั้ง 3 เป้าหมายพร้อมกัน</p>
+    </section>
+
+    <section id="regression">
+      <h2>1. งานพยากรณ์ค่าต่อเนื่อง</h2>
+      <p>ตารางสรุปแสดงโมเดลที่ชนะในแต่ละเป้าหมาย โดยเลือกจาก RMSE ของ Validation ปี 2025 และนำโมเดลเดียวกันไปวัดบน Test ปี 2026</p>
+      <ul>
+        <li><strong>MAE:</strong> ขนาดความคลาดเคลื่อนเฉลี่ย; ยิ่งต่ำยิ่งดี และมีหน่วยเดียวกับเป้าหมาย</li>
+        <li><strong>RMSE:</strong> คล้าย MAE แต่ลงโทษความผิดพลาดขนาดใหญ่มากกว่า; ยิ่งต่ำยิ่งดี</li>
+        <li><strong>R²:</strong> ใกล้ 1 หมายถึงอธิบายความแปรปรวนได้ดี; 0 ใกล้เคียงการทำนายด้วยค่าเฉลี่ย และอาจติดลบได้</li>
+      </ul>
+      <figure><img src="regression_metrics.png" alt="กราฟเปรียบเทียบ MAE, RMSE และ R² ของโมเดลแต่ละชนิด"></figure>
+      <div class="takeaway">ค่า MAE/RMSE ต่ำกว่า 1 ไม่ใช่คะแนนที่ขาดจาก 1 แต่เป็นความคลาดเคลื่อนในหน่วยจริง ส่วน R² จึงเป็นค่าที่ควรดูว่ามากและใกล้ 1 เพียงใด</div>
+      <details>
+        <summary>ดูผลของทุกโมเดลและทุกชุดข้อมูล</summary>
+        <div class="table-wrap"><table class="dataframe metrics">
   <thead>
     <tr style="text-align: right;">
-      <th>model</th>
-      <th>split</th>
-      <th>target</th>
-      <th>mae</th>
-      <th>rmse</th>
-      <th>r2</th>
+      <th>โมเดล</th>
+      <th>ชุดข้อมูล</th>
+      <th>เป้าหมาย</th>
+      <th>MAE</th>
+      <th>RMSE</th>
+      <th>R²</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td>LSTM</td>
-      <td>2025 Validation</td>
-      <td>Solar irradiation (MJ/m²/day)</td>
+      <td>Multi-Output LSTM</td>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
       <td>2.037</td>
       <td>2.826</td>
       <td>0.334</td>
     </tr>
     <tr>
-      <td>LSTM</td>
-      <td>2025 Validation</td>
-      <td>Mean temperature (°C)</td>
+      <td>Multi-Output LSTM</td>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
       <td>0.608</td>
       <td>0.781</td>
       <td>0.922</td>
     </tr>
     <tr>
-      <td>LSTM</td>
-      <td>2025 Validation</td>
-      <td>FAO-56 ET0 (mm/day)</td>
+      <td>Multi-Output LSTM</td>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
       <td>0.677</td>
       <td>0.912</td>
       <td>0.720</td>
     </tr>
     <tr>
-      <td>LSTM</td>
-      <td>2026 Test</td>
-      <td>Solar irradiation (MJ/m²/day)</td>
+      <td>Multi-Output LSTM</td>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
       <td>1.793</td>
       <td>2.601</td>
       <td>0.425</td>
     </tr>
     <tr>
-      <td>LSTM</td>
-      <td>2026 Test</td>
-      <td>Mean temperature (°C)</td>
+      <td>Multi-Output LSTM</td>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
       <td>0.583</td>
       <td>0.751</td>
       <td>0.923</td>
     </tr>
     <tr>
-      <td>LSTM</td>
-      <td>2026 Test</td>
-      <td>FAO-56 ET0 (mm/day)</td>
+      <td>Multi-Output LSTM</td>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
       <td>0.688</td>
       <td>0.925</td>
       <td>0.780</td>
     </tr>
     <tr>
-      <td>Linear</td>
-      <td>2025 Validation</td>
-      <td>Solar irradiation (MJ/m²/day)</td>
+      <td>Linear Regression</td>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
       <td>2.065</td>
       <td>2.849</td>
       <td>0.323</td>
     </tr>
     <tr>
-      <td>Linear</td>
-      <td>2025 Validation</td>
-      <td>Mean temperature (°C)</td>
+      <td>Linear Regression</td>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
       <td>0.590</td>
       <td>0.766</td>
       <td>0.925</td>
     </tr>
     <tr>
-      <td>Linear</td>
-      <td>2025 Validation</td>
-      <td>FAO-56 ET0 (mm/day)</td>
+      <td>Linear Regression</td>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
       <td>0.692</td>
       <td>0.927</td>
       <td>0.711</td>
     </tr>
     <tr>
-      <td>Linear</td>
-      <td>2026 Test</td>
-      <td>Solar irradiation (MJ/m²/day)</td>
+      <td>Linear Regression</td>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
       <td>1.871</td>
       <td>2.677</td>
       <td>0.390</td>
     </tr>
     <tr>
-      <td>Linear</td>
-      <td>2026 Test</td>
-      <td>Mean temperature (°C)</td>
+      <td>Linear Regression</td>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
       <td>0.542</td>
       <td>0.706</td>
       <td>0.932</td>
     </tr>
     <tr>
-      <td>Linear</td>
-      <td>2026 Test</td>
-      <td>FAO-56 ET0 (mm/day)</td>
+      <td>Linear Regression</td>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
       <td>0.691</td>
       <td>0.924</td>
       <td>0.781</td>
     </tr>
     <tr>
       <td>LightGBM</td>
-      <td>2025 Validation</td>
-      <td>Solar irradiation (MJ/m²/day)</td>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
       <td>2.104</td>
       <td>2.931</td>
       <td>0.284</td>
     </tr>
     <tr>
       <td>LightGBM</td>
-      <td>2025 Validation</td>
-      <td>Mean temperature (°C)</td>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
       <td>0.595</td>
       <td>0.779</td>
       <td>0.922</td>
     </tr>
     <tr>
       <td>LightGBM</td>
-      <td>2025 Validation</td>
-      <td>FAO-56 ET0 (mm/day)</td>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
       <td>0.698</td>
       <td>0.935</td>
       <td>0.706</td>
     </tr>
     <tr>
       <td>LightGBM</td>
-      <td>2026 Test</td>
-      <td>Solar irradiation (MJ/m²/day)</td>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
       <td>1.834</td>
       <td>2.668</td>
       <td>0.395</td>
     </tr>
     <tr>
       <td>LightGBM</td>
-      <td>2026 Test</td>
-      <td>Mean temperature (°C)</td>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
       <td>0.559</td>
       <td>0.732</td>
       <td>0.927</td>
     </tr>
     <tr>
       <td>LightGBM</td>
-      <td>2026 Test</td>
-      <td>FAO-56 ET0 (mm/day)</td>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
       <td>0.700</td>
       <td>0.947</td>
       <td>0.770</td>
     </tr>
     <tr>
       <td>XGBoost</td>
-      <td>2025 Validation</td>
-      <td>Solar irradiation (MJ/m²/day)</td>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
       <td>2.116</td>
       <td>2.938</td>
       <td>0.281</td>
     </tr>
     <tr>
       <td>XGBoost</td>
-      <td>2025 Validation</td>
-      <td>Mean temperature (°C)</td>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
       <td>0.594</td>
       <td>0.777</td>
       <td>0.923</td>
     </tr>
     <tr>
       <td>XGBoost</td>
-      <td>2025 Validation</td>
-      <td>FAO-56 ET0 (mm/day)</td>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
       <td>0.697</td>
       <td>0.933</td>
       <td>0.707</td>
     </tr>
     <tr>
       <td>XGBoost</td>
-      <td>2026 Test</td>
-      <td>Solar irradiation (MJ/m²/day)</td>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
       <td>1.842</td>
       <td>2.672</td>
       <td>0.393</td>
     </tr>
     <tr>
       <td>XGBoost</td>
-      <td>2026 Test</td>
-      <td>Mean temperature (°C)</td>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
       <td>0.560</td>
       <td>0.732</td>
       <td>0.927</td>
     </tr>
     <tr>
       <td>XGBoost</td>
-      <td>2026 Test</td>
-      <td>FAO-56 ET0 (mm/day)</td>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
       <td>0.702</td>
       <td>0.948</td>
       <td>0.769</td>
     </tr>
   </tbody>
-</table></details>
+</table></div>
+      </details>
+    </section>
 
-  <h2>Volatility classification</h2>
-  <img src="classification_metrics.png" alt="Accuracy and macro F1 by split">
-  <table border="1" class="dataframe metrics">
+    <section id="baseline">
+      <h2>2. เทียบกับ baseline: ใช้ค่าจริงของวันก่อนหน้า</h2>
+      <p><strong>Persistence baseline</strong> ไม่ได้ฝึกโมเดล แต่ใช้ค่าจริงของเป้าหมายในวันก่อนหน้าเป็นคำทำนายของวันนี้ เป็นจุดอ้างอิงง่าย ๆ ว่าโมเดลซับซ้อนช่วยได้มากกว่าการคาดว่าอากาศจะคงเดิมหรือไม่</p>
+      <p>การเทียบนี้ใช้เฉพาะตัวอย่างที่มีค่าจริงของวันก่อนหน้า และใช้แถวเดียวกันทั้งสองวิธี จึงเปรียบเทียบ RMSE ได้อย่างเป็นธรรม</p>
+      <figure><img src="persistence_baseline_comparison.png" alt="เปรียบเทียบ RMSE ระหว่างโมเดลที่เลือกกับการใช้ค่าจริงวันก่อนหน้า"></figure>
+      <ul><li><strong>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน):</strong> Multi-Output LSTM RMSE ต่ำกว่า baseline 15.6% บนตัวอย่างชุดเดียวกัน</li>
+<li><strong>อุณหภูมิเฉลี่ยรายวัน (°C):</strong> Linear Regression RMSE ต่ำกว่า baseline 8.3% บนตัวอย่างชุดเดียวกัน</li>
+<li><strong>ET0 ตาม FAO-56 (mm/วัน):</strong> Multi-Output LSTM RMSE ต่ำกว่า baseline 12.2% บนตัวอย่างชุดเดียวกัน</li></ul>
+      <div class="table-wrap"><table class="dataframe metrics">
   <thead>
     <tr style="text-align: right;">
-      <th>model</th>
-      <th>split</th>
-      <th>accuracy</th>
-      <th>macro_f1</th>
-      <th>volatility_low_threshold</th>
-      <th>volatility_high_threshold</th>
+      <th>ชุดข้อมูล</th>
+      <th>เป้าหมาย</th>
+      <th>วิธีพยากรณ์</th>
+      <th>จำนวนตัวอย่าง</th>
+      <th>MAE</th>
+      <th>RMSE</th>
+      <th>R²</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td>xgboost_classifier</td>
-      <td>validation</td>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Multi-Output LSTM</td>
+      <td>32829</td>
+      <td>0.688</td>
+      <td>0.925</td>
+      <td>0.780</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Persistence (ค่าจริงวันก่อนหน้า)</td>
+      <td>32829</td>
+      <td>0.771</td>
+      <td>1.054</td>
+      <td>0.715</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Multi-Output LSTM</td>
+      <td>32829</td>
+      <td>1.793</td>
+      <td>2.601</td>
+      <td>0.425</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Persistence (ค่าจริงวันก่อนหน้า)</td>
+      <td>32829</td>
+      <td>1.978</td>
+      <td>3.080</td>
+      <td>0.193</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Linear Regression</td>
+      <td>32829</td>
+      <td>0.542</td>
+      <td>0.706</td>
+      <td>0.932</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Persistence (ค่าจริงวันก่อนหน้า)</td>
+      <td>32829</td>
+      <td>0.582</td>
+      <td>0.770</td>
+      <td>0.919</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Multi-Output LSTM</td>
+      <td>33852</td>
+      <td>0.678</td>
+      <td>0.913</td>
+      <td>0.720</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Persistence (ค่าจริงวันก่อนหน้า)</td>
+      <td>33852</td>
+      <td>0.774</td>
+      <td>1.046</td>
+      <td>0.632</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Multi-Output LSTM</td>
+      <td>33852</td>
+      <td>2.040</td>
+      <td>2.830</td>
+      <td>0.334</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Persistence (ค่าจริงวันก่อนหน้า)</td>
+      <td>33852</td>
+      <td>2.229</td>
+      <td>3.320</td>
+      <td>0.084</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Linear Regression</td>
+      <td>33852</td>
+      <td>0.590</td>
+      <td>0.767</td>
+      <td>0.925</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Persistence (ค่าจริงวันก่อนหน้า)</td>
+      <td>33852</td>
+      <td>0.661</td>
+      <td>0.873</td>
+      <td>0.902</td>
+    </tr>
+  </tbody>
+</table></div>
+    </section>
+
+    <section id="diagnostics">
+      <h2>3. ดูข้อผิดพลาดตามค่าจริง เวลา และพื้นที่</h2>
+      <h3>ค่าจริงเทียบค่าพยากรณ์</h3>
+      <p>แต่ละจุดแทนตัวอย่างในชุดทดสอบปี 2026; เส้นประคือแนวที่ค่าพยากรณ์ตรงกับค่าจริงพอดี จุดที่อยู่ใกล้เส้นหมายถึงทำนายได้ใกล้เคียง</p>
+      <figure><img src="test_actual_vs_predicted.png" alt="กราฟค่าจริงเทียบค่าพยากรณ์ของชุดทดสอบ แยกตามเป้าหมาย"></figure>
+      <h3>การกระจายของ residuals</h3>
+      <p>Residual คำนวณเป็นค่าพยากรณ์ลบค่าจริง ถ้ากระจุกใกล้ศูนย์แสดงว่าความคลาดเคลื่อนส่วนใหญ่มีขนาดเล็ก; อยู่ด้านบวกคือทำนายสูงเกินจริง และด้านลบคือต่ำเกินจริง</p>
+      <figure><img src="test_residual_distribution.png" alt="ฮิสโตแกรม residuals แยกตามเป้าหมาย"></figure>
+      <h3>ความคลาดเคลื่อนรายเดือน</h3>
+      <p>กราฟแสดง RMSE ของโมเดลที่เลือกในแต่ละเดือน เดือนที่มี RMSE สูงสุดอาจเป็นช่วงที่สภาพอากาศเปลี่ยนแปลงยากกว่า แต่ควรตรวจจำนวนตัวอย่างและข้อมูลประกอบก่อนสรุปสาเหตุ</p>
+      <figure><img src="monthly_rmse.png" alt="RMSE รายเดือนของปี validation และ test"></figure>
+      <p>เดือนที่มี RMSE สูงสุดในแต่ละช่วง:</p>
+      <div class="table-wrap"><table class="dataframe metrics">
+  <thead>
+    <tr style="text-align: right;">
+      <th>ชุดข้อมูล</th>
+      <th>เป้าหมาย</th>
+      <th>เดือนที่ RMSE สูงสุด</th>
+      <th>จำนวนตัวอย่าง</th>
+      <th>MAE</th>
+      <th>RMSE</th>
+      <th>R²</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>กรกฎาคม</td>
+      <td>2883</td>
+      <td>0.891</td>
+      <td>1.194</td>
+      <td>0.607</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>สิงหาคม</td>
+      <td>2883</td>
+      <td>3.399</td>
+      <td>4.086</td>
+      <td>0.110</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>พฤษภาคม</td>
+      <td>2883</td>
+      <td>0.698</td>
+      <td>0.881</td>
+      <td>0.796</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>กรกฎาคม</td>
+      <td>2883</td>
+      <td>0.881</td>
+      <td>1.149</td>
+      <td>0.503</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>กรกฎาคม</td>
+      <td>2883</td>
+      <td>3.317</td>
+      <td>4.179</td>
+      <td>0.206</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>กุมภาพันธ์</td>
+      <td>2604</td>
+      <td>0.711</td>
+      <td>0.950</td>
+      <td>0.732</td>
+    </tr>
+  </tbody>
+</table></div>
+      <details>
+        <summary>ดู RMSE, MAE และจำนวนตัวอย่างของทุกเดือน</summary>
+        <div class="table-wrap"><table class="dataframe metrics">
+  <thead>
+    <tr style="text-align: right;">
+      <th>ชุดข้อมูล</th>
+      <th>เป้าหมาย</th>
+      <th>เดือน</th>
+      <th>จำนวนตัวอย่าง</th>
+      <th>MAE</th>
+      <th>RMSE</th>
+      <th>R²</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>มกราคม</td>
+      <td>2883</td>
+      <td>0.411</td>
+      <td>0.562</td>
+      <td>0.721</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>กุมภาพันธ์</td>
+      <td>2604</td>
+      <td>0.619</td>
+      <td>0.824</td>
+      <td>0.494</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>มีนาคม</td>
+      <td>2883</td>
+      <td>0.633</td>
+      <td>0.840</td>
+      <td>0.707</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>เมษายน</td>
+      <td>2790</td>
+      <td>0.784</td>
+      <td>1.032</td>
+      <td>0.709</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>พฤษภาคม</td>
+      <td>2883</td>
+      <td>0.891</td>
+      <td>1.138</td>
+      <td>0.482</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>มิถุนายน</td>
+      <td>2790</td>
+      <td>0.786</td>
+      <td>1.034</td>
+      <td>0.656</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>กรกฎาคม</td>
+      <td>2883</td>
+      <td>0.891</td>
+      <td>1.194</td>
+      <td>0.607</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>สิงหาคม</td>
+      <td>2883</td>
+      <td>0.878</td>
+      <td>1.108</td>
+      <td>0.526</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>กันยายน</td>
+      <td>2790</td>
+      <td>0.794</td>
+      <td>1.016</td>
+      <td>0.282</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>ตุลาคม</td>
+      <td>2883</td>
+      <td>0.490</td>
+      <td>0.626</td>
+      <td>0.171</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>พฤศจิกายน</td>
+      <td>2790</td>
+      <td>0.557</td>
+      <td>0.752</td>
+      <td>0.404</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>ธันวาคม</td>
+      <td>1767</td>
+      <td>0.407</td>
+      <td>0.514</td>
+      <td>0.358</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>มกราคม</td>
+      <td>2883</td>
+      <td>0.828</td>
+      <td>1.001</td>
+      <td>-0.116</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>กุมภาพันธ์</td>
+      <td>2604</td>
+      <td>1.182</td>
+      <td>1.630</td>
+      <td>0.002</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>มีนาคม</td>
+      <td>2883</td>
+      <td>0.759</td>
+      <td>1.019</td>
+      <td>0.525</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>เมษายน</td>
+      <td>2790</td>
+      <td>0.815</td>
+      <td>1.142</td>
+      <td>0.375</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>พฤษภาคม</td>
+      <td>2883</td>
+      <td>2.332</td>
+      <td>3.035</td>
+      <td>0.138</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>มิถุนายน</td>
+      <td>2790</td>
+      <td>2.239</td>
+      <td>2.808</td>
+      <td>0.297</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>กรกฎาคม</td>
+      <td>2883</td>
+      <td>2.869</td>
+      <td>3.635</td>
+      <td>0.185</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>สิงหาคม</td>
+      <td>2883</td>
+      <td>3.399</td>
+      <td>4.086</td>
+      <td>0.110</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>กันยายน</td>
+      <td>2790</td>
+      <td>2.975</td>
+      <td>3.892</td>
+      <td>0.129</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>ตุลาคม</td>
+      <td>2883</td>
+      <td>1.546</td>
+      <td>1.980</td>
+      <td>-0.345</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>พฤศจิกายน</td>
+      <td>2790</td>
+      <td>1.456</td>
+      <td>2.391</td>
+      <td>0.228</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>ธันวาคม</td>
+      <td>1767</td>
+      <td>0.617</td>
+      <td>0.855</td>
+      <td>0.121</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>มกราคม</td>
+      <td>2883</td>
+      <td>0.486</td>
+      <td>0.632</td>
+      <td>0.922</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>กุมภาพันธ์</td>
+      <td>2604</td>
+      <td>0.485</td>
+      <td>0.627</td>
+      <td>0.897</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>มีนาคม</td>
+      <td>2883</td>
+      <td>0.486</td>
+      <td>0.625</td>
+      <td>0.927</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>เมษายน</td>
+      <td>2790</td>
+      <td>0.508</td>
+      <td>0.723</td>
+      <td>0.872</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>พฤษภาคม</td>
+      <td>2883</td>
+      <td>0.698</td>
+      <td>0.881</td>
+      <td>0.796</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>มิถุนายน</td>
+      <td>2790</td>
+      <td>0.562</td>
+      <td>0.736</td>
+      <td>0.880</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>กรกฎาคม</td>
+      <td>2883</td>
+      <td>0.517</td>
+      <td>0.666</td>
+      <td>0.904</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>สิงหาคม</td>
+      <td>2883</td>
+      <td>0.543</td>
+      <td>0.705</td>
+      <td>0.874</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>กันยายน</td>
+      <td>2790</td>
+      <td>0.583</td>
+      <td>0.761</td>
+      <td>0.815</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>ตุลาคม</td>
+      <td>2883</td>
+      <td>0.612</td>
+      <td>0.767</td>
+      <td>0.800</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>พฤศจิกายน</td>
+      <td>2790</td>
+      <td>0.555</td>
+      <td>0.700</td>
+      <td>0.873</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>ธันวาคม</td>
+      <td>1767</td>
+      <td>0.410</td>
+      <td>0.517</td>
+      <td>0.920</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>มกราคม</td>
+      <td>2883</td>
+      <td>0.522</td>
+      <td>0.742</td>
+      <td>0.646</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>กุมภาพันธ์</td>
+      <td>2604</td>
+      <td>0.725</td>
+      <td>1.006</td>
+      <td>0.495</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>มีนาคม</td>
+      <td>2883</td>
+      <td>0.744</td>
+      <td>0.975</td>
+      <td>0.545</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>เมษายน</td>
+      <td>2790</td>
+      <td>0.857</td>
+      <td>1.119</td>
+      <td>0.633</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>พฤษภาคม</td>
+      <td>2883</td>
+      <td>0.687</td>
+      <td>0.866</td>
+      <td>0.495</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>มิถุนายน</td>
+      <td>2790</td>
+      <td>0.806</td>
+      <td>1.057</td>
+      <td>0.480</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>กรกฎาคม</td>
+      <td>2883</td>
+      <td>0.881</td>
+      <td>1.149</td>
+      <td>0.503</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>สิงหาคม</td>
+      <td>2883</td>
+      <td>0.785</td>
+      <td>1.020</td>
+      <td>0.625</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>กันยายน</td>
+      <td>2790</td>
+      <td>0.522</td>
+      <td>0.674</td>
+      <td>0.322</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>ตุลาคม</td>
+      <td>2883</td>
+      <td>0.521</td>
+      <td>0.676</td>
+      <td>0.471</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>พฤศจิกายน</td>
+      <td>2790</td>
+      <td>0.577</td>
+      <td>0.795</td>
+      <td>0.463</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>ธันวาคม</td>
+      <td>2883</td>
+      <td>0.497</td>
+      <td>0.685</td>
+      <td>0.511</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>มกราคม</td>
+      <td>2883</td>
+      <td>1.023</td>
+      <td>1.189</td>
+      <td>-0.601</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>กุมภาพันธ์</td>
+      <td>2604</td>
+      <td>1.654</td>
+      <td>2.427</td>
+      <td>0.287</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>มีนาคม</td>
+      <td>2883</td>
+      <td>1.152</td>
+      <td>1.636</td>
+      <td>0.348</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>เมษายน</td>
+      <td>2790</td>
+      <td>1.635</td>
+      <td>2.227</td>
+      <td>0.228</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>พฤษภาคม</td>
+      <td>2883</td>
+      <td>2.323</td>
+      <td>2.914</td>
+      <td>0.196</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>มิถุนายน</td>
+      <td>2790</td>
+      <td>2.924</td>
+      <td>3.724</td>
+      <td>0.098</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>กรกฎาคม</td>
+      <td>2883</td>
+      <td>3.317</td>
+      <td>4.179</td>
+      <td>0.206</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>สิงหาคม</td>
+      <td>2883</td>
+      <td>3.060</td>
+      <td>3.855</td>
+      <td>0.215</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>กันยายน</td>
+      <td>2790</td>
+      <td>2.328</td>
+      <td>2.892</td>
+      <td>0.059</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>ตุลาคม</td>
+      <td>2883</td>
+      <td>1.749</td>
+      <td>2.261</td>
+      <td>0.129</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>พฤศจิกายน</td>
+      <td>2790</td>
+      <td>1.949</td>
+      <td>2.793</td>
+      <td>0.367</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>ธันวาคม</td>
+      <td>2883</td>
+      <td>1.310</td>
+      <td>2.203</td>
+      <td>0.211</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>มกราคม</td>
+      <td>2883</td>
+      <td>0.697</td>
+      <td>0.927</td>
+      <td>0.788</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>กุมภาพันธ์</td>
+      <td>2604</td>
+      <td>0.711</td>
+      <td>0.950</td>
+      <td>0.732</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>มีนาคม</td>
+      <td>2883</td>
+      <td>0.673</td>
+      <td>0.893</td>
+      <td>0.810</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>เมษายน</td>
+      <td>2790</td>
+      <td>0.657</td>
+      <td>0.835</td>
+      <td>0.854</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>พฤษภาคม</td>
+      <td>2883</td>
+      <td>0.621</td>
+      <td>0.772</td>
+      <td>0.830</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>มิถุนายน</td>
+      <td>2790</td>
+      <td>0.518</td>
+      <td>0.651</td>
+      <td>0.891</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>กรกฎาคม</td>
+      <td>2883</td>
+      <td>0.595</td>
+      <td>0.755</td>
+      <td>0.854</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>สิงหาคม</td>
+      <td>2883</td>
+      <td>0.567</td>
+      <td>0.722</td>
+      <td>0.882</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>กันยายน</td>
+      <td>2790</td>
+      <td>0.474</td>
+      <td>0.614</td>
+      <td>0.848</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>ตุลาคม</td>
+      <td>2883</td>
+      <td>0.493</td>
+      <td>0.604</td>
+      <td>0.867</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>พฤศจิกายน</td>
+      <td>2790</td>
+      <td>0.613</td>
+      <td>0.783</td>
+      <td>0.911</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>ธันวาคม</td>
+      <td>2883</td>
+      <td>0.469</td>
+      <td>0.585</td>
+      <td>0.898</td>
+    </tr>
+  </tbody>
+</table></div>
+      </details>
+      <h3>ความแตกต่างระหว่างอำเภอ</h3>
+      <p>กราฟด้านล่างแสดง 5 อำเภอที่มี RMSE สูงสุดต่อเป้าหมายใน Test ปี 2026 เพื่อชี้ว่าค่าเฉลี่ยรวมอาจซ่อนพื้นที่ที่ทำนายยากได้</p>
+      <figure><img src="district_rmse_test.png" alt="ห้าอำเภอที่มี RMSE สูงสุด แยกตามเป้าหมาย"></figure>
+      <div class="table-wrap"><table class="dataframe metrics">
+  <thead>
+    <tr style="text-align: right;">
+      <th>เป้าหมาย</th>
+      <th>จังหวัด — อำเภอ</th>
+      <th>จำนวนตัวอย่าง</th>
+      <th>MAE</th>
+      <th>RMSE</th>
+      <th>R²</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Ban Dan Lan Hoi</td>
+      <td>353</td>
+      <td>0.975</td>
+      <td>1.313</td>
+      <td>0.774</td>
+    </tr>
+    <tr>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Takhli</td>
+      <td>353</td>
+      <td>0.975</td>
+      <td>1.231</td>
+      <td>0.784</td>
+    </tr>
+    <tr>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uthai Thani — Sawang Arom</td>
+      <td>353</td>
+      <td>0.882</td>
+      <td>1.215</td>
+      <td>0.683</td>
+    </tr>
+    <tr>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Pang Sila Thong</td>
+      <td>353</td>
+      <td>2.132</td>
+      <td>3.136</td>
+      <td>0.512</td>
+    </tr>
+    <tr>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Khlong Lan</td>
+      <td>353</td>
+      <td>2.063</td>
+      <td>3.000</td>
+      <td>0.560</td>
+    </tr>
+    <tr>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Tha Song Yang</td>
+      <td>353</td>
+      <td>2.086</td>
+      <td>2.917</td>
+      <td>0.641</td>
+    </tr>
+    <tr>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Ban Dan Lan Hoi</td>
+      <td>353</td>
+      <td>0.638</td>
+      <td>0.840</td>
+      <td>0.885</td>
+    </tr>
+    <tr>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Si Satchanalai</td>
+      <td>353</td>
+      <td>0.606</td>
+      <td>0.839</td>
+      <td>0.881</td>
+    </tr>
+    <tr>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Thung Saliam</td>
+      <td>353</td>
+      <td>0.601</td>
+      <td>0.817</td>
+      <td>0.877</td>
+    </tr>
+  </tbody>
+</table></div>
+      <details>
+        <summary>ดูผลแยกตามทุกจังหวัด อำเภอ และชุดข้อมูล</summary>
+        <div class="table-wrap"><table class="dataframe metrics">
+  <thead>
+    <tr style="text-align: right;">
+      <th>ชุดข้อมูล</th>
+      <th>เป้าหมาย</th>
+      <th>จังหวัด — อำเภอ</th>
+      <th>จำนวนตัวอย่าง</th>
+      <th>MAE</th>
+      <th>RMSE</th>
+      <th>R²</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Bueng Samakkhi</td>
+      <td>353</td>
+      <td>0.642</td>
+      <td>0.831</td>
+      <td>0.611</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Khanu Woralaksaburi</td>
+      <td>353</td>
+      <td>0.685</td>
+      <td>0.943</td>
+      <td>0.675</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Khlong Khlung</td>
+      <td>353</td>
+      <td>0.588</td>
+      <td>0.769</td>
+      <td>0.706</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Khlong Lan</td>
+      <td>353</td>
+      <td>0.571</td>
+      <td>0.757</td>
+      <td>0.822</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Kosamphi Nakhon</td>
+      <td>353</td>
+      <td>0.598</td>
+      <td>0.813</td>
+      <td>0.808</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Lan Krabue</td>
+      <td>353</td>
+      <td>0.612</td>
+      <td>0.817</td>
+      <td>0.649</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Mueang Kamphaeng Phet</td>
+      <td>353</td>
+      <td>0.535</td>
+      <td>0.711</td>
+      <td>0.742</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Pang Sila Thong</td>
+      <td>353</td>
+      <td>0.634</td>
+      <td>0.874</td>
+      <td>0.766</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Phran Kratai</td>
+      <td>353</td>
+      <td>0.669</td>
+      <td>0.929</td>
+      <td>0.730</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Sai Ngam</td>
+      <td>353</td>
+      <td>0.563</td>
+      <td>0.740</td>
+      <td>0.666</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Sai Thong Watthana</td>
+      <td>353</td>
+      <td>0.571</td>
+      <td>0.743</td>
+      <td>0.673</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Banphot Phisai</td>
+      <td>353</td>
+      <td>0.728</td>
+      <td>0.965</td>
+      <td>0.706</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Chum Saeng</td>
+      <td>353</td>
+      <td>0.841</td>
+      <td>1.111</td>
+      <td>0.756</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Chum Ta Bong</td>
+      <td>353</td>
+      <td>0.819</td>
+      <td>1.153</td>
+      <td>0.723</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Kao Liao</td>
+      <td>353</td>
+      <td>0.794</td>
+      <td>1.038</td>
+      <td>0.768</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Krok Phra</td>
+      <td>353</td>
+      <td>0.779</td>
+      <td>1.042</td>
+      <td>0.721</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Lat Yao</td>
+      <td>353</td>
+      <td>0.805</td>
+      <td>1.099</td>
+      <td>0.729</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Mae Poen</td>
+      <td>353</td>
+      <td>0.715</td>
+      <td>0.992</td>
+      <td>0.776</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Mae Wong</td>
+      <td>353</td>
+      <td>0.613</td>
+      <td>0.862</td>
+      <td>0.676</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Mueang Nakhon Sawan</td>
+      <td>353</td>
+      <td>0.833</td>
+      <td>1.090</td>
+      <td>0.737</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Nong Bua</td>
+      <td>353</td>
+      <td>0.781</td>
+      <td>1.021</td>
+      <td>0.717</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Phaisali</td>
+      <td>353</td>
+      <td>0.820</td>
+      <td>1.040</td>
+      <td>0.761</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Phayuha Khiri</td>
+      <td>353</td>
+      <td>0.937</td>
+      <td>1.196</td>
+      <td>0.782</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Tak Fa</td>
+      <td>353</td>
+      <td>0.932</td>
+      <td>1.201</td>
+      <td>0.764</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Takhli</td>
+      <td>353</td>
+      <td>0.975</td>
+      <td>1.231</td>
+      <td>0.784</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Tha Tako</td>
+      <td>353</td>
+      <td>0.886</td>
+      <td>1.137</td>
+      <td>0.750</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Bueng Sam Phan</td>
+      <td>353</td>
+      <td>0.696</td>
+      <td>0.902</td>
+      <td>0.727</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Chon Daen</td>
+      <td>353</td>
+      <td>0.741</td>
+      <td>0.959</td>
+      <td>0.755</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Khao Kho</td>
+      <td>353</td>
+      <td>0.550</td>
+      <td>0.721</td>
+      <td>0.702</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Lom Kao</td>
+      <td>353</td>
+      <td>0.542</td>
+      <td>0.730</td>
+      <td>0.762</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Lom Sak</td>
+      <td>353</td>
+      <td>0.708</td>
+      <td>0.938</td>
+      <td>0.737</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Mueang Phetchabun</td>
+      <td>353</td>
+      <td>0.630</td>
+      <td>0.850</td>
+      <td>0.782</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Nam Nao</td>
+      <td>353</td>
+      <td>0.656</td>
+      <td>0.875</td>
+      <td>0.799</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Nong Phai</td>
+      <td>353</td>
+      <td>0.630</td>
+      <td>0.803</td>
+      <td>0.675</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Si Thep</td>
+      <td>353</td>
+      <td>0.793</td>
+      <td>0.974</td>
+      <td>0.747</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Wang Pong</td>
+      <td>353</td>
+      <td>0.580</td>
+      <td>0.766</td>
+      <td>0.750</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Wichian Buri</td>
+      <td>353</td>
+      <td>0.726</td>
+      <td>0.915</td>
+      <td>0.709</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Bang Mun Nak</td>
+      <td>353</td>
+      <td>0.703</td>
+      <td>0.926</td>
+      <td>0.725</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Bueng Na Rang</td>
+      <td>353</td>
+      <td>0.643</td>
+      <td>0.832</td>
+      <td>0.648</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Dong Charoen</td>
+      <td>353</td>
+      <td>0.747</td>
+      <td>0.980</td>
+      <td>0.695</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Mueang Phichit</td>
+      <td>353</td>
+      <td>0.592</td>
+      <td>0.782</td>
+      <td>0.704</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Pho Prathap Chang</td>
+      <td>353</td>
+      <td>0.612</td>
+      <td>0.795</td>
+      <td>0.644</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Pho Thale</td>
+      <td>353</td>
+      <td>0.680</td>
+      <td>0.872</td>
+      <td>0.721</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Sak Lek</td>
+      <td>353</td>
+      <td>0.589</td>
+      <td>0.802</td>
+      <td>0.732</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Sam Ngam</td>
+      <td>353</td>
+      <td>0.585</td>
+      <td>0.767</td>
+      <td>0.640</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Taphan Hin</td>
+      <td>353</td>
+      <td>0.671</td>
+      <td>0.871</td>
+      <td>0.687</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Thap Khlo</td>
+      <td>353</td>
+      <td>0.669</td>
+      <td>0.878</td>
+      <td>0.719</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Wachirabarami</td>
+      <td>353</td>
+      <td>0.586</td>
+      <td>0.769</td>
+      <td>0.638</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Wang Sai Phun</td>
+      <td>353</td>
+      <td>0.612</td>
+      <td>0.822</td>
+      <td>0.762</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phitsanulok — Bang Krathum</td>
+      <td>353</td>
+      <td>0.588</td>
+      <td>0.789</td>
+      <td>0.720</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phitsanulok — Bang Rakam</td>
+      <td>353</td>
+      <td>0.608</td>
+      <td>0.799</td>
+      <td>0.661</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phitsanulok — Chat Trakan</td>
+      <td>353</td>
+      <td>0.526</td>
+      <td>0.696</td>
+      <td>0.737</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phitsanulok — Mueang Phitsanulok</td>
+      <td>353</td>
+      <td>0.650</td>
+      <td>0.839</td>
+      <td>0.700</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phitsanulok — Nakhon Thai</td>
+      <td>353</td>
+      <td>0.641</td>
+      <td>0.845</td>
+      <td>0.598</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phitsanulok — Noen Maprang</td>
+      <td>353</td>
+      <td>0.587</td>
+      <td>0.765</td>
+      <td>0.708</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phitsanulok — Phrom Phiram</td>
+      <td>353</td>
+      <td>0.665</td>
+      <td>0.876</td>
+      <td>0.707</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phitsanulok — Wang Thong</td>
+      <td>353</td>
+      <td>0.587</td>
+      <td>0.768</td>
+      <td>0.739</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phitsanulok — Wat Bot</td>
+      <td>353</td>
+      <td>0.658</td>
+      <td>0.854</td>
+      <td>0.661</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Ban Dan Lan Hoi</td>
+      <td>353</td>
+      <td>0.975</td>
+      <td>1.313</td>
+      <td>0.774</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Khiri Mat</td>
+      <td>353</td>
+      <td>0.576</td>
+      <td>0.812</td>
+      <td>0.728</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Kong Krailat</td>
+      <td>353</td>
+      <td>0.616</td>
+      <td>0.828</td>
+      <td>0.697</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Mueang Sukhothai</td>
+      <td>353</td>
+      <td>0.742</td>
+      <td>1.046</td>
+      <td>0.773</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Sawankhalok</td>
+      <td>353</td>
+      <td>0.806</td>
+      <td>1.108</td>
+      <td>0.788</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Si Nakhon</td>
+      <td>353</td>
+      <td>0.776</td>
+      <td>1.040</td>
+      <td>0.735</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Si Samrong</td>
+      <td>353</td>
+      <td>0.803</td>
+      <td>1.114</td>
+      <td>0.782</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Si Satchanalai</td>
+      <td>353</td>
+      <td>0.686</td>
+      <td>0.937</td>
+      <td>0.789</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Thung Saliam</td>
+      <td>353</td>
+      <td>0.724</td>
+      <td>1.005</td>
+      <td>0.753</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Tak — Ban Tak</td>
+      <td>353</td>
+      <td>0.601</td>
+      <td>0.822</td>
+      <td>0.767</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Tak — Mae Ramat</td>
+      <td>353</td>
+      <td>0.541</td>
+      <td>0.706</td>
+      <td>0.840</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Tak — Mae Sot</td>
+      <td>353</td>
+      <td>0.593</td>
+      <td>0.782</td>
+      <td>0.815</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Tak — Mueang Tak</td>
+      <td>353</td>
+      <td>0.865</td>
+      <td>1.166</td>
+      <td>0.818</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Tak — Phop Phra</td>
+      <td>353</td>
+      <td>0.513</td>
+      <td>0.677</td>
+      <td>0.843</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Tak — Sam Ngao</td>
+      <td>353</td>
+      <td>0.599</td>
+      <td>0.822</td>
+      <td>0.772</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Tak — Tha Song Yang</td>
+      <td>353</td>
+      <td>0.544</td>
+      <td>0.713</td>
+      <td>0.791</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Tak — Umphang</td>
+      <td>353</td>
+      <td>0.534</td>
+      <td>0.703</td>
+      <td>0.799</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Tak — Wang Chao</td>
+      <td>353</td>
+      <td>0.689</td>
+      <td>0.929</td>
+      <td>0.825</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uthai Thani — Ban Rai</td>
+      <td>353</td>
+      <td>0.605</td>
+      <td>0.812</td>
+      <td>0.769</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uthai Thani — Huai Khot</td>
+      <td>353</td>
+      <td>0.709</td>
+      <td>0.932</td>
+      <td>0.781</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uthai Thani — Lan Sak</td>
+      <td>353</td>
+      <td>0.701</td>
+      <td>0.959</td>
+      <td>0.762</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uthai Thani — Mueang Uthai Thani</td>
+      <td>353</td>
+      <td>0.874</td>
+      <td>1.154</td>
+      <td>0.743</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uthai Thani — Nong Chang</td>
+      <td>353</td>
+      <td>0.755</td>
+      <td>1.053</td>
+      <td>0.742</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uthai Thani — Nong Khayang</td>
+      <td>353</td>
+      <td>0.825</td>
+      <td>1.105</td>
+      <td>0.730</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uthai Thani — Sawang Arom</td>
+      <td>353</td>
+      <td>0.882</td>
+      <td>1.215</td>
+      <td>0.683</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uthai Thani — Thap Than</td>
+      <td>353</td>
+      <td>0.800</td>
+      <td>1.091</td>
+      <td>0.692</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uttaradit — Ban Khok</td>
+      <td>353</td>
+      <td>0.637</td>
+      <td>0.864</td>
+      <td>0.840</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uttaradit — Fak Tha</td>
+      <td>353</td>
+      <td>0.705</td>
+      <td>0.931</td>
+      <td>0.727</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uttaradit — Laplae</td>
+      <td>353</td>
+      <td>0.687</td>
+      <td>0.912</td>
+      <td>0.699</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uttaradit — Mueang Uttaradit</td>
+      <td>353</td>
+      <td>0.730</td>
+      <td>0.954</td>
+      <td>0.713</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uttaradit — Nam Pat</td>
+      <td>353</td>
+      <td>0.639</td>
+      <td>0.847</td>
+      <td>0.773</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uttaradit — Phichai</td>
+      <td>353</td>
+      <td>0.677</td>
+      <td>0.931</td>
+      <td>0.742</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uttaradit — Tha Pla</td>
+      <td>353</td>
+      <td>0.693</td>
+      <td>0.922</td>
+      <td>0.688</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uttaradit — Thong Saen Khan</td>
+      <td>353</td>
+      <td>0.705</td>
+      <td>0.930</td>
+      <td>0.760</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uttaradit — Tron</td>
+      <td>353</td>
+      <td>0.751</td>
+      <td>0.995</td>
+      <td>0.673</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Bueng Samakkhi</td>
+      <td>353</td>
+      <td>1.791</td>
+      <td>2.639</td>
+      <td>0.352</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Khanu Woralaksaburi</td>
+      <td>353</td>
+      <td>1.816</td>
+      <td>2.663</td>
+      <td>0.394</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Khlong Khlung</td>
+      <td>353</td>
+      <td>1.827</td>
+      <td>2.684</td>
+      <td>0.398</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Khlong Lan</td>
+      <td>353</td>
+      <td>2.063</td>
+      <td>3.000</td>
+      <td>0.560</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Kosamphi Nakhon</td>
+      <td>353</td>
+      <td>1.884</td>
+      <td>2.760</td>
+      <td>0.465</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Lan Krabue</td>
+      <td>353</td>
+      <td>1.790</td>
+      <td>2.635</td>
+      <td>0.358</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Mueang Kamphaeng Phet</td>
+      <td>353</td>
+      <td>1.804</td>
+      <td>2.726</td>
+      <td>0.416</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Pang Sila Thong</td>
+      <td>353</td>
+      <td>2.132</td>
+      <td>3.136</td>
+      <td>0.512</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Phran Kratai</td>
+      <td>353</td>
+      <td>1.746</td>
+      <td>2.610</td>
+      <td>0.372</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Sai Ngam</td>
+      <td>353</td>
+      <td>1.842</td>
+      <td>2.686</td>
+      <td>0.363</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Sai Thong Watthana</td>
+      <td>353</td>
+      <td>1.875</td>
+      <td>2.709</td>
+      <td>0.358</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Banphot Phisai</td>
+      <td>353</td>
+      <td>1.696</td>
+      <td>2.536</td>
+      <td>0.404</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Chum Saeng</td>
+      <td>353</td>
+      <td>1.730</td>
+      <td>2.458</td>
+      <td>0.388</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Chum Ta Bong</td>
+      <td>353</td>
+      <td>1.787</td>
+      <td>2.690</td>
+      <td>0.450</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Kao Liao</td>
+      <td>353</td>
+      <td>1.721</td>
+      <td>2.469</td>
+      <td>0.415</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Krok Phra</td>
+      <td>353</td>
+      <td>1.680</td>
+      <td>2.449</td>
+      <td>0.450</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Lat Yao</td>
+      <td>353</td>
+      <td>1.744</td>
+      <td>2.613</td>
+      <td>0.405</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Mae Poen</td>
+      <td>353</td>
+      <td>1.880</td>
+      <td>2.754</td>
+      <td>0.471</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Mae Wong</td>
+      <td>353</td>
+      <td>1.913</td>
+      <td>2.823</td>
+      <td>0.440</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Mueang Nakhon Sawan</td>
+      <td>353</td>
+      <td>1.682</td>
+      <td>2.444</td>
+      <td>0.426</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Nong Bua</td>
+      <td>353</td>
+      <td>1.752</td>
+      <td>2.487</td>
+      <td>0.358</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Phaisali</td>
+      <td>353</td>
+      <td>1.738</td>
+      <td>2.392</td>
+      <td>0.406</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Phayuha Khiri</td>
+      <td>353</td>
+      <td>1.716</td>
+      <td>2.419</td>
+      <td>0.415</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Tak Fa</td>
+      <td>353</td>
+      <td>1.796</td>
+      <td>2.481</td>
+      <td>0.400</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Takhli</td>
+      <td>353</td>
+      <td>1.774</td>
+      <td>2.457</td>
+      <td>0.419</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Tha Tako</td>
+      <td>353</td>
+      <td>1.764</td>
+      <td>2.414</td>
+      <td>0.400</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Bueng Sam Phan</td>
+      <td>353</td>
+      <td>1.790</td>
+      <td>2.500</td>
+      <td>0.368</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Chon Daen</td>
+      <td>353</td>
+      <td>1.798</td>
+      <td>2.580</td>
+      <td>0.333</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Khao Kho</td>
+      <td>353</td>
+      <td>1.690</td>
+      <td>2.508</td>
+      <td>0.398</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Lom Kao</td>
+      <td>353</td>
+      <td>1.940</td>
+      <td>2.858</td>
+      <td>0.464</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Lom Sak</td>
+      <td>353</td>
+      <td>1.739</td>
+      <td>2.561</td>
+      <td>0.393</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Mueang Phetchabun</td>
+      <td>353</td>
+      <td>1.682</td>
+      <td>2.459</td>
+      <td>0.412</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Nam Nao</td>
+      <td>353</td>
+      <td>2.101</td>
+      <td>2.907</td>
+      <td>0.343</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Nong Phai</td>
+      <td>353</td>
+      <td>1.762</td>
+      <td>2.478</td>
+      <td>0.381</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Si Thep</td>
+      <td>353</td>
+      <td>1.610</td>
+      <td>2.231</td>
+      <td>0.411</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Wang Pong</td>
+      <td>353</td>
+      <td>1.774</td>
+      <td>2.474</td>
+      <td>0.354</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Wichian Buri</td>
+      <td>353</td>
+      <td>1.710</td>
+      <td>2.379</td>
+      <td>0.395</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Bang Mun Nak</td>
+      <td>353</td>
+      <td>1.663</td>
+      <td>2.430</td>
+      <td>0.362</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Bueng Na Rang</td>
+      <td>353</td>
+      <td>1.692</td>
+      <td>2.504</td>
+      <td>0.359</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Dong Charoen</td>
+      <td>353</td>
+      <td>1.757</td>
+      <td>2.521</td>
+      <td>0.349</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Mueang Phichit</td>
+      <td>353</td>
+      <td>1.670</td>
+      <td>2.444</td>
+      <td>0.344</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Pho Prathap Chang</td>
+      <td>353</td>
+      <td>1.714</td>
+      <td>2.561</td>
+      <td>0.338</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Pho Thale</td>
+      <td>353</td>
+      <td>1.649</td>
+      <td>2.416</td>
+      <td>0.376</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Sak Lek</td>
+      <td>353</td>
+      <td>1.704</td>
+      <td>2.478</td>
+      <td>0.319</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Sam Ngam</td>
+      <td>353</td>
+      <td>1.743</td>
+      <td>2.578</td>
+      <td>0.339</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Taphan Hin</td>
+      <td>353</td>
+      <td>1.677</td>
+      <td>2.462</td>
+      <td>0.359</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Thap Khlo</td>
+      <td>353</td>
+      <td>1.741</td>
+      <td>2.498</td>
+      <td>0.350</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Wachirabarami</td>
+      <td>353</td>
+      <td>1.746</td>
+      <td>2.581</td>
+      <td>0.338</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Wang Sai Phun</td>
+      <td>353</td>
+      <td>1.692</td>
+      <td>2.439</td>
+      <td>0.341</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phitsanulok — Bang Krathum</td>
+      <td>353</td>
+      <td>1.674</td>
+      <td>2.448</td>
+      <td>0.319</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phitsanulok — Bang Rakam</td>
+      <td>353</td>
+      <td>1.755</td>
+      <td>2.650</td>
+      <td>0.318</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phitsanulok — Chat Trakan</td>
+      <td>353</td>
+      <td>1.972</td>
+      <td>2.751</td>
+      <td>0.371</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phitsanulok — Mueang Phitsanulok</td>
+      <td>353</td>
+      <td>1.662</td>
+      <td>2.522</td>
+      <td>0.328</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phitsanulok — Nakhon Thai</td>
+      <td>353</td>
+      <td>1.856</td>
+      <td>2.587</td>
+      <td>0.394</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phitsanulok — Noen Maprang</td>
+      <td>353</td>
+      <td>1.815</td>
+      <td>2.633</td>
+      <td>0.339</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phitsanulok — Phrom Phiram</td>
+      <td>353</td>
+      <td>1.680</td>
+      <td>2.501</td>
+      <td>0.358</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phitsanulok — Wang Thong</td>
+      <td>353</td>
+      <td>1.807</td>
+      <td>2.588</td>
+      <td>0.335</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phitsanulok — Wat Bot</td>
+      <td>353</td>
+      <td>1.715</td>
+      <td>2.536</td>
+      <td>0.372</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Sukhothai — Ban Dan Lan Hoi</td>
+      <td>353</td>
+      <td>1.940</td>
+      <td>2.754</td>
+      <td>0.349</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Sukhothai — Khiri Mat</td>
+      <td>353</td>
+      <td>1.700</td>
+      <td>2.518</td>
+      <td>0.381</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Sukhothai — Kong Krailat</td>
+      <td>353</td>
+      <td>1.679</td>
+      <td>2.487</td>
+      <td>0.372</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Sukhothai — Mueang Sukhothai</td>
+      <td>353</td>
+      <td>1.746</td>
+      <td>2.561</td>
+      <td>0.364</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Sukhothai — Sawankhalok</td>
+      <td>353</td>
+      <td>1.771</td>
+      <td>2.585</td>
+      <td>0.339</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Sukhothai — Si Nakhon</td>
+      <td>353</td>
+      <td>1.783</td>
+      <td>2.603</td>
+      <td>0.331</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Sukhothai — Si Samrong</td>
+      <td>353</td>
+      <td>1.818</td>
+      <td>2.609</td>
+      <td>0.343</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Sukhothai — Si Satchanalai</td>
+      <td>353</td>
+      <td>1.691</td>
+      <td>2.538</td>
+      <td>0.343</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Sukhothai — Thung Saliam</td>
+      <td>353</td>
+      <td>1.725</td>
+      <td>2.551</td>
+      <td>0.393</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Ban Tak</td>
+      <td>353</td>
+      <td>1.863</td>
+      <td>2.654</td>
+      <td>0.479</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Mae Ramat</td>
+      <td>353</td>
+      <td>1.898</td>
+      <td>2.681</td>
+      <td>0.577</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Mae Sot</td>
+      <td>353</td>
+      <td>1.880</td>
+      <td>2.607</td>
+      <td>0.587</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Mueang Tak</td>
+      <td>353</td>
+      <td>1.897</td>
+      <td>2.676</td>
+      <td>0.502</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Phop Phra</td>
+      <td>353</td>
+      <td>1.791</td>
+      <td>2.565</td>
+      <td>0.620</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Sam Ngao</td>
+      <td>353</td>
+      <td>1.864</td>
+      <td>2.594</td>
+      <td>0.498</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Tha Song Yang</td>
+      <td>353</td>
+      <td>2.086</td>
+      <td>2.917</td>
+      <td>0.641</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Umphang</td>
+      <td>353</td>
+      <td>1.990</td>
+      <td>2.774</td>
+      <td>0.620</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Wang Chao</td>
+      <td>353</td>
+      <td>1.856</td>
+      <td>2.709</td>
+      <td>0.490</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uthai Thani — Ban Rai</td>
+      <td>353</td>
+      <td>1.985</td>
+      <td>2.734</td>
+      <td>0.525</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uthai Thani — Huai Khot</td>
+      <td>353</td>
+      <td>1.821</td>
+      <td>2.652</td>
+      <td>0.511</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uthai Thani — Lan Sak</td>
+      <td>353</td>
+      <td>1.846</td>
+      <td>2.719</td>
+      <td>0.484</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uthai Thani — Mueang Uthai Thani</td>
+      <td>353</td>
+      <td>1.753</td>
+      <td>2.489</td>
+      <td>0.445</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uthai Thani — Nong Chang</td>
+      <td>353</td>
+      <td>1.772</td>
+      <td>2.611</td>
+      <td>0.452</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uthai Thani — Nong Khayang</td>
+      <td>353</td>
+      <td>1.792</td>
+      <td>2.561</td>
+      <td>0.434</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uthai Thani — Sawang Arom</td>
+      <td>353</td>
+      <td>1.731</td>
+      <td>2.618</td>
+      <td>0.458</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uthai Thani — Thap Than</td>
+      <td>353</td>
+      <td>1.708</td>
+      <td>2.547</td>
+      <td>0.461</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uttaradit — Ban Khok</td>
+      <td>353</td>
+      <td>1.980</td>
+      <td>2.800</td>
+      <td>0.358</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uttaradit — Fak Tha</td>
+      <td>353</td>
+      <td>1.927</td>
+      <td>2.748</td>
+      <td>0.336</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uttaradit — Laplae</td>
+      <td>353</td>
+      <td>1.783</td>
+      <td>2.622</td>
+      <td>0.371</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uttaradit — Mueang Uttaradit</td>
+      <td>353</td>
+      <td>1.779</td>
+      <td>2.610</td>
+      <td>0.345</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uttaradit — Nam Pat</td>
+      <td>353</td>
+      <td>1.895</td>
+      <td>2.754</td>
+      <td>0.300</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uttaradit — Phichai</td>
+      <td>353</td>
+      <td>1.751</td>
+      <td>2.554</td>
+      <td>0.348</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uttaradit — Tha Pla</td>
+      <td>353</td>
+      <td>1.819</td>
+      <td>2.666</td>
+      <td>0.344</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uttaradit — Thong Saen Khan</td>
+      <td>353</td>
+      <td>1.762</td>
+      <td>2.599</td>
+      <td>0.330</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uttaradit — Tron</td>
+      <td>353</td>
+      <td>1.781</td>
+      <td>2.631</td>
+      <td>0.309</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Bueng Samakkhi</td>
+      <td>353</td>
+      <td>0.525</td>
+      <td>0.691</td>
+      <td>0.891</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Khanu Woralaksaburi</td>
+      <td>353</td>
+      <td>0.527</td>
+      <td>0.681</td>
+      <td>0.904</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Khlong Khlung</td>
+      <td>353</td>
+      <td>0.486</td>
+      <td>0.654</td>
+      <td>0.908</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Khlong Lan</td>
+      <td>353</td>
+      <td>0.462</td>
+      <td>0.586</td>
+      <td>0.901</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Kosamphi Nakhon</td>
+      <td>353</td>
+      <td>0.541</td>
+      <td>0.692</td>
+      <td>0.904</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Lan Krabue</td>
+      <td>353</td>
+      <td>0.500</td>
+      <td>0.647</td>
+      <td>0.902</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Mueang Kamphaeng Phet</td>
+      <td>353</td>
+      <td>0.495</td>
+      <td>0.637</td>
+      <td>0.905</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Pang Sila Thong</td>
+      <td>353</td>
+      <td>0.495</td>
+      <td>0.640</td>
+      <td>0.890</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Phran Kratai</td>
+      <td>353</td>
+      <td>0.555</td>
+      <td>0.708</td>
+      <td>0.883</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Sai Ngam</td>
+      <td>353</td>
+      <td>0.506</td>
+      <td>0.649</td>
+      <td>0.895</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Sai Thong Watthana</td>
+      <td>353</td>
+      <td>0.515</td>
+      <td>0.657</td>
+      <td>0.894</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Banphot Phisai</td>
+      <td>353</td>
+      <td>0.528</td>
+      <td>0.702</td>
+      <td>0.907</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Chum Saeng</td>
+      <td>353</td>
+      <td>0.595</td>
+      <td>0.782</td>
+      <td>0.904</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Chum Ta Bong</td>
+      <td>353</td>
+      <td>0.556</td>
+      <td>0.721</td>
+      <td>0.909</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Kao Liao</td>
+      <td>353</td>
+      <td>0.559</td>
+      <td>0.733</td>
+      <td>0.914</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Krok Phra</td>
+      <td>353</td>
+      <td>0.589</td>
+      <td>0.784</td>
+      <td>0.884</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Lat Yao</td>
+      <td>353</td>
+      <td>0.588</td>
+      <td>0.766</td>
+      <td>0.896</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Mae Poen</td>
+      <td>353</td>
+      <td>0.541</td>
+      <td>0.697</td>
+      <td>0.903</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Mae Wong</td>
+      <td>353</td>
+      <td>0.496</td>
+      <td>0.648</td>
+      <td>0.899</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Mueang Nakhon Sawan</td>
+      <td>353</td>
+      <td>0.588</td>
+      <td>0.770</td>
+      <td>0.885</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Nong Bua</td>
+      <td>353</td>
+      <td>0.512</td>
+      <td>0.672</td>
+      <td>0.887</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Phaisali</td>
+      <td>353</td>
+      <td>0.548</td>
+      <td>0.701</td>
+      <td>0.878</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Phayuha Khiri</td>
+      <td>353</td>
+      <td>0.589</td>
+      <td>0.766</td>
+      <td>0.886</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Tak Fa</td>
+      <td>353</td>
+      <td>0.604</td>
+      <td>0.768</td>
+      <td>0.874</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Takhli</td>
+      <td>353</td>
+      <td>0.608</td>
+      <td>0.778</td>
+      <td>0.878</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Tha Tako</td>
+      <td>353</td>
+      <td>0.574</td>
+      <td>0.757</td>
+      <td>0.894</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Bueng Sam Phan</td>
+      <td>353</td>
+      <td>0.511</td>
+      <td>0.665</td>
+      <td>0.889</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Chon Daen</td>
+      <td>353</td>
+      <td>0.535</td>
+      <td>0.678</td>
+      <td>0.864</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Khao Kho</td>
+      <td>353</td>
+      <td>0.534</td>
+      <td>0.672</td>
+      <td>0.876</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Lom Kao</td>
+      <td>353</td>
+      <td>0.519</td>
+      <td>0.656</td>
+      <td>0.889</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Lom Sak</td>
+      <td>353</td>
+      <td>0.537</td>
+      <td>0.699</td>
+      <td>0.903</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Mueang Phetchabun</td>
+      <td>353</td>
+      <td>0.545</td>
+      <td>0.700</td>
+      <td>0.899</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Nam Nao</td>
+      <td>353</td>
+      <td>0.592</td>
+      <td>0.743</td>
+      <td>0.900</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Nong Phai</td>
+      <td>353</td>
+      <td>0.469</td>
+      <td>0.605</td>
+      <td>0.902</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Si Thep</td>
+      <td>353</td>
+      <td>0.519</td>
+      <td>0.661</td>
+      <td>0.892</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Wang Pong</td>
+      <td>353</td>
+      <td>0.589</td>
+      <td>0.748</td>
+      <td>0.853</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Wichian Buri</td>
+      <td>353</td>
+      <td>0.523</td>
+      <td>0.668</td>
+      <td>0.885</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Bang Mun Nak</td>
+      <td>353</td>
+      <td>0.560</td>
+      <td>0.725</td>
+      <td>0.897</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Bueng Na Rang</td>
+      <td>353</td>
+      <td>0.535</td>
+      <td>0.689</td>
+      <td>0.893</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Dong Charoen</td>
+      <td>353</td>
+      <td>0.535</td>
+      <td>0.683</td>
+      <td>0.871</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Mueang Phichit</td>
+      <td>353</td>
+      <td>0.545</td>
+      <td>0.701</td>
+      <td>0.892</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Pho Prathap Chang</td>
+      <td>353</td>
+      <td>0.519</td>
+      <td>0.676</td>
+      <td>0.891</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Pho Thale</td>
+      <td>353</td>
+      <td>0.545</td>
+      <td>0.704</td>
+      <td>0.902</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Sak Lek</td>
+      <td>353</td>
+      <td>0.519</td>
+      <td>0.660</td>
+      <td>0.897</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Sam Ngam</td>
+      <td>353</td>
+      <td>0.510</td>
+      <td>0.667</td>
+      <td>0.889</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Taphan Hin</td>
+      <td>353</td>
+      <td>0.547</td>
+      <td>0.704</td>
+      <td>0.888</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Thap Khlo</td>
+      <td>353</td>
+      <td>0.519</td>
+      <td>0.668</td>
+      <td>0.874</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Wachirabarami</td>
+      <td>353</td>
+      <td>0.510</td>
+      <td>0.667</td>
+      <td>0.889</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Wang Sai Phun</td>
+      <td>353</td>
+      <td>0.547</td>
+      <td>0.689</td>
+      <td>0.886</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phitsanulok — Bang Krathum</td>
+      <td>353</td>
+      <td>0.515</td>
+      <td>0.659</td>
+      <td>0.899</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phitsanulok — Bang Rakam</td>
+      <td>353</td>
+      <td>0.520</td>
+      <td>0.686</td>
+      <td>0.888</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phitsanulok — Chat Trakan</td>
+      <td>353</td>
+      <td>0.478</td>
+      <td>0.608</td>
+      <td>0.914</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phitsanulok — Mueang Phitsanulok</td>
+      <td>353</td>
+      <td>0.520</td>
+      <td>0.686</td>
+      <td>0.894</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phitsanulok — Nakhon Thai</td>
+      <td>353</td>
+      <td>0.512</td>
+      <td>0.651</td>
+      <td>0.899</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phitsanulok — Noen Maprang</td>
+      <td>353</td>
+      <td>0.537</td>
+      <td>0.685</td>
+      <td>0.885</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phitsanulok — Phrom Phiram</td>
+      <td>353</td>
+      <td>0.554</td>
+      <td>0.725</td>
+      <td>0.895</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phitsanulok — Wang Thong</td>
+      <td>353</td>
+      <td>0.509</td>
+      <td>0.652</td>
+      <td>0.897</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phitsanulok — Wat Bot</td>
+      <td>353</td>
+      <td>0.504</td>
+      <td>0.675</td>
+      <td>0.882</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Ban Dan Lan Hoi</td>
+      <td>353</td>
+      <td>0.638</td>
+      <td>0.840</td>
+      <td>0.885</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Khiri Mat</td>
+      <td>353</td>
+      <td>0.588</td>
+      <td>0.752</td>
+      <td>0.849</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Kong Krailat</td>
+      <td>353</td>
+      <td>0.535</td>
+      <td>0.697</td>
+      <td>0.907</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Mueang Sukhothai</td>
+      <td>353</td>
+      <td>0.577</td>
+      <td>0.745</td>
+      <td>0.901</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Sawankhalok</td>
+      <td>353</td>
+      <td>0.607</td>
+      <td>0.808</td>
+      <td>0.892</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Si Nakhon</td>
+      <td>353</td>
+      <td>0.579</td>
+      <td>0.752</td>
+      <td>0.891</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Si Samrong</td>
+      <td>353</td>
+      <td>0.589</td>
+      <td>0.775</td>
+      <td>0.904</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Si Satchanalai</td>
+      <td>353</td>
+      <td>0.606</td>
+      <td>0.839</td>
+      <td>0.881</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Thung Saliam</td>
+      <td>353</td>
+      <td>0.601</td>
+      <td>0.817</td>
+      <td>0.877</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Tak — Ban Tak</td>
+      <td>353</td>
+      <td>0.566</td>
+      <td>0.754</td>
+      <td>0.888</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Tak — Mae Ramat</td>
+      <td>353</td>
+      <td>0.483</td>
+      <td>0.624</td>
+      <td>0.887</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Tak — Mae Sot</td>
+      <td>353</td>
+      <td>0.447</td>
+      <td>0.574</td>
+      <td>0.913</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Tak — Mueang Tak</td>
+      <td>353</td>
+      <td>0.591</td>
+      <td>0.787</td>
+      <td>0.889</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Tak — Phop Phra</td>
+      <td>353</td>
+      <td>0.428</td>
+      <td>0.550</td>
+      <td>0.903</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Tak — Sam Ngao</td>
+      <td>353</td>
+      <td>0.491</td>
+      <td>0.667</td>
+      <td>0.870</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Tak — Tha Song Yang</td>
+      <td>353</td>
+      <td>0.483</td>
+      <td>0.618</td>
+      <td>0.857</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Tak — Umphang</td>
+      <td>353</td>
+      <td>0.426</td>
+      <td>0.546</td>
+      <td>0.892</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Tak — Wang Chao</td>
+      <td>353</td>
+      <td>0.534</td>
+      <td>0.697</td>
+      <td>0.911</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uthai Thani — Ban Rai</td>
+      <td>353</td>
+      <td>0.516</td>
+      <td>0.676</td>
+      <td>0.881</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uthai Thani — Huai Khot</td>
+      <td>353</td>
+      <td>0.577</td>
+      <td>0.737</td>
+      <td>0.888</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uthai Thani — Lan Sak</td>
+      <td>353</td>
+      <td>0.523</td>
+      <td>0.666</td>
+      <td>0.898</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uthai Thani — Mueang Uthai Thani</td>
+      <td>353</td>
+      <td>0.595</td>
+      <td>0.797</td>
+      <td>0.889</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uthai Thani — Nong Chang</td>
+      <td>353</td>
+      <td>0.583</td>
+      <td>0.781</td>
+      <td>0.896</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uthai Thani — Nong Khayang</td>
+      <td>353</td>
+      <td>0.581</td>
+      <td>0.778</td>
+      <td>0.887</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uthai Thani — Sawang Arom</td>
+      <td>353</td>
+      <td>0.586</td>
+      <td>0.763</td>
+      <td>0.887</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uthai Thani — Thap Than</td>
+      <td>353</td>
+      <td>0.570</td>
+      <td>0.740</td>
+      <td>0.890</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uttaradit — Ban Khok</td>
+      <td>353</td>
+      <td>0.563</td>
+      <td>0.728</td>
+      <td>0.925</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uttaradit — Fak Tha</td>
+      <td>353</td>
+      <td>0.583</td>
+      <td>0.753</td>
+      <td>0.901</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uttaradit — Laplae</td>
+      <td>353</td>
+      <td>0.579</td>
+      <td>0.771</td>
+      <td>0.859</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uttaradit — Mueang Uttaradit</td>
+      <td>353</td>
+      <td>0.544</td>
+      <td>0.704</td>
+      <td>0.888</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uttaradit — Nam Pat</td>
+      <td>353</td>
+      <td>0.574</td>
+      <td>0.730</td>
+      <td>0.900</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uttaradit — Phichai</td>
+      <td>353</td>
+      <td>0.573</td>
+      <td>0.751</td>
+      <td>0.889</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uttaradit — Tha Pla</td>
+      <td>353</td>
+      <td>0.538</td>
+      <td>0.697</td>
+      <td>0.883</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uttaradit — Thong Saen Khan</td>
+      <td>353</td>
+      <td>0.571</td>
+      <td>0.748</td>
+      <td>0.879</td>
+    </tr>
+    <tr>
+      <td>ทดสอบ (ปี 2026)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uttaradit — Tron</td>
+      <td>353</td>
+      <td>0.559</td>
+      <td>0.734</td>
+      <td>0.876</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Bueng Samakkhi</td>
+      <td>365</td>
+      <td>0.585</td>
+      <td>0.788</td>
+      <td>0.592</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Khanu Woralaksaburi</td>
+      <td>365</td>
+      <td>0.644</td>
+      <td>0.868</td>
+      <td>0.628</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Khlong Khlung</td>
+      <td>365</td>
+      <td>0.583</td>
+      <td>0.781</td>
+      <td>0.635</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Khlong Lan</td>
+      <td>365</td>
+      <td>0.629</td>
+      <td>0.817</td>
+      <td>0.714</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Kosamphi Nakhon</td>
+      <td>365</td>
+      <td>0.648</td>
+      <td>0.867</td>
+      <td>0.729</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Lan Krabue</td>
+      <td>365</td>
+      <td>0.615</td>
+      <td>0.819</td>
+      <td>0.628</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Mueang Kamphaeng Phet</td>
+      <td>365</td>
+      <td>0.572</td>
+      <td>0.772</td>
+      <td>0.635</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Pang Sila Thong</td>
+      <td>365</td>
+      <td>0.644</td>
+      <td>0.848</td>
+      <td>0.676</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Phran Kratai</td>
+      <td>365</td>
+      <td>0.658</td>
+      <td>0.898</td>
+      <td>0.622</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Sai Ngam</td>
+      <td>365</td>
+      <td>0.595</td>
+      <td>0.779</td>
+      <td>0.641</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Kamphaeng Phet — Sai Thong Watthana</td>
+      <td>365</td>
+      <td>0.582</td>
+      <td>0.775</td>
+      <td>0.645</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Banphot Phisai</td>
+      <td>365</td>
+      <td>0.714</td>
+      <td>0.949</td>
+      <td>0.622</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Chum Saeng</td>
+      <td>365</td>
+      <td>0.750</td>
+      <td>0.993</td>
+      <td>0.667</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Chum Ta Bong</td>
+      <td>365</td>
+      <td>0.808</td>
+      <td>1.089</td>
+      <td>0.686</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Kao Liao</td>
+      <td>365</td>
+      <td>0.821</td>
+      <td>1.113</td>
+      <td>0.701</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Krok Phra</td>
+      <td>365</td>
+      <td>0.788</td>
+      <td>1.098</td>
+      <td>0.600</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Lat Yao</td>
+      <td>365</td>
+      <td>0.756</td>
+      <td>1.017</td>
+      <td>0.659</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Mae Poen</td>
+      <td>365</td>
+      <td>0.751</td>
+      <td>0.998</td>
+      <td>0.725</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Mae Wong</td>
+      <td>365</td>
+      <td>0.625</td>
+      <td>0.839</td>
+      <td>0.691</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Mueang Nakhon Sawan</td>
+      <td>365</td>
+      <td>0.813</td>
+      <td>1.099</td>
+      <td>0.697</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Nong Bua</td>
+      <td>365</td>
+      <td>0.740</td>
+      <td>0.965</td>
+      <td>0.677</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Phaisali</td>
+      <td>365</td>
+      <td>0.769</td>
+      <td>0.975</td>
+      <td>0.670</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Phayuha Khiri</td>
+      <td>365</td>
+      <td>0.874</td>
+      <td>1.127</td>
+      <td>0.709</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Tak Fa</td>
+      <td>365</td>
+      <td>0.891</td>
+      <td>1.111</td>
+      <td>0.690</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Takhli</td>
+      <td>365</td>
+      <td>0.924</td>
+      <td>1.162</td>
+      <td>0.682</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Nakhon Sawan — Tha Tako</td>
+      <td>365</td>
+      <td>0.787</td>
+      <td>1.015</td>
+      <td>0.669</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Bueng Sam Phan</td>
+      <td>365</td>
+      <td>0.697</td>
+      <td>0.908</td>
+      <td>0.696</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Chon Daen</td>
+      <td>365</td>
+      <td>0.714</td>
+      <td>0.969</td>
+      <td>0.759</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Khao Kho</td>
+      <td>365</td>
+      <td>0.552</td>
+      <td>0.758</td>
+      <td>0.515</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Lom Kao</td>
+      <td>365</td>
+      <td>0.576</td>
+      <td>0.781</td>
+      <td>0.651</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Lom Sak</td>
+      <td>365</td>
+      <td>0.804</td>
+      <td>1.025</td>
+      <td>0.638</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Mueang Phetchabun</td>
+      <td>365</td>
+      <td>0.690</td>
+      <td>0.899</td>
+      <td>0.727</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Nam Nao</td>
+      <td>365</td>
+      <td>0.597</td>
+      <td>0.831</td>
+      <td>0.691</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Nong Phai</td>
+      <td>365</td>
+      <td>0.665</td>
+      <td>0.877</td>
+      <td>0.625</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Si Thep</td>
+      <td>365</td>
+      <td>0.751</td>
+      <td>0.980</td>
+      <td>0.655</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Wang Pong</td>
+      <td>365</td>
+      <td>0.580</td>
+      <td>0.809</td>
+      <td>0.750</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phetchabun — Wichian Buri</td>
+      <td>365</td>
+      <td>0.670</td>
+      <td>0.873</td>
+      <td>0.626</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Bang Mun Nak</td>
+      <td>365</td>
+      <td>0.688</td>
+      <td>0.923</td>
+      <td>0.687</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Bueng Na Rang</td>
+      <td>365</td>
+      <td>0.596</td>
+      <td>0.801</td>
+      <td>0.617</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Dong Charoen</td>
+      <td>365</td>
+      <td>0.761</td>
+      <td>0.997</td>
+      <td>0.667</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Mueang Phichit</td>
+      <td>365</td>
+      <td>0.588</td>
+      <td>0.809</td>
+      <td>0.649</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Pho Prathap Chang</td>
+      <td>365</td>
+      <td>0.590</td>
+      <td>0.782</td>
+      <td>0.632</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Pho Thale</td>
+      <td>365</td>
+      <td>0.641</td>
+      <td>0.852</td>
+      <td>0.643</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Sak Lek</td>
+      <td>365</td>
+      <td>0.615</td>
+      <td>0.841</td>
+      <td>0.657</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Sam Ngam</td>
+      <td>365</td>
+      <td>0.598</td>
+      <td>0.796</td>
+      <td>0.642</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Taphan Hin</td>
+      <td>365</td>
+      <td>0.663</td>
+      <td>0.904</td>
+      <td>0.685</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Thap Khlo</td>
+      <td>365</td>
+      <td>0.646</td>
+      <td>0.883</td>
+      <td>0.722</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Wachirabarami</td>
+      <td>365</td>
+      <td>0.599</td>
+      <td>0.797</td>
+      <td>0.642</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phichit — Wang Sai Phun</td>
+      <td>365</td>
+      <td>0.602</td>
+      <td>0.838</td>
+      <td>0.727</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phitsanulok — Bang Krathum</td>
+      <td>365</td>
+      <td>0.597</td>
+      <td>0.795</td>
+      <td>0.690</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phitsanulok — Bang Rakam</td>
+      <td>365</td>
+      <td>0.569</td>
+      <td>0.750</td>
+      <td>0.659</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phitsanulok — Chat Trakan</td>
+      <td>365</td>
+      <td>0.531</td>
+      <td>0.715</td>
+      <td>0.742</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phitsanulok — Mueang Phitsanulok</td>
+      <td>365</td>
+      <td>0.629</td>
+      <td>0.827</td>
+      <td>0.736</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phitsanulok — Nakhon Thai</td>
+      <td>365</td>
+      <td>0.638</td>
+      <td>0.871</td>
+      <td>0.643</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phitsanulok — Noen Maprang</td>
+      <td>365</td>
+      <td>0.622</td>
+      <td>0.812</td>
+      <td>0.643</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phitsanulok — Phrom Phiram</td>
+      <td>365</td>
+      <td>0.611</td>
+      <td>0.824</td>
+      <td>0.690</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phitsanulok — Wang Thong</td>
+      <td>365</td>
+      <td>0.559</td>
+      <td>0.765</td>
+      <td>0.679</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Phitsanulok — Wat Bot</td>
+      <td>365</td>
+      <td>0.625</td>
+      <td>0.849</td>
+      <td>0.650</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Ban Dan Lan Hoi</td>
+      <td>365</td>
+      <td>0.945</td>
+      <td>1.269</td>
+      <td>0.688</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Khiri Mat</td>
+      <td>365</td>
+      <td>0.633</td>
+      <td>0.853</td>
+      <td>0.713</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Kong Krailat</td>
+      <td>365</td>
+      <td>0.581</td>
+      <td>0.777</td>
+      <td>0.660</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Mueang Sukhothai</td>
+      <td>365</td>
+      <td>0.715</td>
+      <td>1.004</td>
+      <td>0.669</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Sawankhalok</td>
+      <td>365</td>
+      <td>0.713</td>
+      <td>0.982</td>
+      <td>0.690</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Si Nakhon</td>
+      <td>365</td>
+      <td>0.668</td>
+      <td>0.890</td>
+      <td>0.656</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Si Samrong</td>
+      <td>365</td>
+      <td>0.760</td>
+      <td>1.044</td>
+      <td>0.642</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Si Satchanalai</td>
+      <td>365</td>
+      <td>0.646</td>
+      <td>0.857</td>
+      <td>0.744</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Sukhothai — Thung Saliam</td>
+      <td>365</td>
+      <td>0.668</td>
+      <td>0.933</td>
+      <td>0.717</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Tak — Ban Tak</td>
+      <td>365</td>
+      <td>0.621</td>
+      <td>0.822</td>
+      <td>0.732</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Tak — Mae Ramat</td>
+      <td>365</td>
+      <td>0.560</td>
+      <td>0.757</td>
+      <td>0.782</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Tak — Mae Sot</td>
+      <td>365</td>
+      <td>0.601</td>
+      <td>0.793</td>
+      <td>0.789</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Tak — Mueang Tak</td>
+      <td>365</td>
+      <td>0.903</td>
+      <td>1.212</td>
+      <td>0.664</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Tak — Phop Phra</td>
+      <td>365</td>
+      <td>0.543</td>
+      <td>0.728</td>
+      <td>0.750</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Tak — Sam Ngao</td>
+      <td>365</td>
+      <td>0.622</td>
+      <td>0.823</td>
+      <td>0.644</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Tak — Tha Song Yang</td>
+      <td>365</td>
+      <td>0.530</td>
+      <td>0.713</td>
+      <td>0.760</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Tak — Umphang</td>
+      <td>365</td>
+      <td>0.497</td>
+      <td>0.667</td>
+      <td>0.746</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Tak — Wang Chao</td>
+      <td>365</td>
+      <td>0.708</td>
+      <td>0.926</td>
+      <td>0.770</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uthai Thani — Ban Rai</td>
+      <td>365</td>
+      <td>0.641</td>
+      <td>0.859</td>
+      <td>0.590</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uthai Thani — Huai Khot</td>
+      <td>365</td>
+      <td>0.719</td>
+      <td>0.972</td>
+      <td>0.647</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uthai Thani — Lan Sak</td>
+      <td>365</td>
+      <td>0.757</td>
+      <td>1.024</td>
+      <td>0.652</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uthai Thani — Mueang Uthai Thani</td>
+      <td>365</td>
+      <td>0.914</td>
+      <td>1.204</td>
+      <td>0.597</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uthai Thani — Nong Chang</td>
+      <td>365</td>
+      <td>0.757</td>
+      <td>1.025</td>
+      <td>0.558</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uthai Thani — Nong Khayang</td>
+      <td>365</td>
+      <td>0.850</td>
+      <td>1.129</td>
+      <td>0.553</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uthai Thani — Sawang Arom</td>
+      <td>365</td>
+      <td>0.830</td>
+      <td>1.118</td>
+      <td>0.589</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uthai Thani — Thap Than</td>
+      <td>365</td>
+      <td>0.746</td>
+      <td>1.011</td>
+      <td>0.541</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uttaradit — Ban Khok</td>
+      <td>365</td>
+      <td>0.689</td>
+      <td>0.932</td>
+      <td>0.736</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uttaradit — Fak Tha</td>
+      <td>365</td>
+      <td>0.755</td>
+      <td>1.000</td>
+      <td>0.702</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uttaradit — Laplae</td>
+      <td>365</td>
+      <td>0.621</td>
+      <td>0.829</td>
+      <td>0.682</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uttaradit — Mueang Uttaradit</td>
+      <td>365</td>
+      <td>0.680</td>
+      <td>0.900</td>
+      <td>0.736</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uttaradit — Nam Pat</td>
+      <td>365</td>
+      <td>0.666</td>
+      <td>0.893</td>
+      <td>0.703</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uttaradit — Phichai</td>
+      <td>365</td>
+      <td>0.597</td>
+      <td>0.806</td>
+      <td>0.704</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uttaradit — Tha Pla</td>
+      <td>365</td>
+      <td>0.654</td>
+      <td>0.860</td>
+      <td>0.729</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uttaradit — Thong Saen Khan</td>
+      <td>365</td>
+      <td>0.641</td>
+      <td>0.843</td>
+      <td>0.735</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>ET0 ตาม FAO-56 (mm/วัน)</td>
+      <td>Uttaradit — Tron</td>
+      <td>365</td>
+      <td>0.658</td>
+      <td>0.855</td>
+      <td>0.650</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Bueng Samakkhi</td>
+      <td>365</td>
+      <td>1.990</td>
+      <td>2.763</td>
+      <td>0.327</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Khanu Woralaksaburi</td>
+      <td>365</td>
+      <td>2.086</td>
+      <td>2.894</td>
+      <td>0.285</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Khlong Khlung</td>
+      <td>365</td>
+      <td>2.047</td>
+      <td>2.823</td>
+      <td>0.333</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Khlong Lan</td>
+      <td>365</td>
+      <td>2.384</td>
+      <td>3.159</td>
+      <td>0.418</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Kosamphi Nakhon</td>
+      <td>365</td>
+      <td>2.160</td>
+      <td>2.928</td>
+      <td>0.371</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Lan Krabue</td>
+      <td>365</td>
+      <td>2.013</td>
+      <td>2.782</td>
+      <td>0.339</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Mueang Kamphaeng Phet</td>
+      <td>365</td>
+      <td>2.112</td>
+      <td>2.910</td>
+      <td>0.336</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Pang Sila Thong</td>
+      <td>365</td>
+      <td>2.310</td>
+      <td>3.068</td>
+      <td>0.422</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Phran Kratai</td>
+      <td>365</td>
+      <td>2.000</td>
+      <td>2.790</td>
+      <td>0.334</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Sai Ngam</td>
+      <td>365</td>
+      <td>2.043</td>
+      <td>2.803</td>
+      <td>0.333</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Kamphaeng Phet — Sai Thong Watthana</td>
+      <td>365</td>
+      <td>2.036</td>
+      <td>2.809</td>
+      <td>0.328</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Banphot Phisai</td>
+      <td>365</td>
+      <td>2.008</td>
+      <td>2.805</td>
+      <td>0.290</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Chum Saeng</td>
+      <td>365</td>
+      <td>2.032</td>
+      <td>2.781</td>
+      <td>0.289</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Chum Ta Bong</td>
+      <td>365</td>
+      <td>2.204</td>
+      <td>2.963</td>
+      <td>0.300</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Kao Liao</td>
+      <td>365</td>
+      <td>2.059</td>
+      <td>2.798</td>
+      <td>0.279</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Krok Phra</td>
+      <td>365</td>
+      <td>2.076</td>
+      <td>2.847</td>
+      <td>0.296</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Lat Yao</td>
+      <td>365</td>
+      <td>2.075</td>
+      <td>2.876</td>
+      <td>0.271</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Mae Poen</td>
+      <td>365</td>
+      <td>2.248</td>
+      <td>3.015</td>
+      <td>0.331</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Mae Wong</td>
+      <td>365</td>
+      <td>2.214</td>
+      <td>2.977</td>
+      <td>0.344</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Mueang Nakhon Sawan</td>
+      <td>365</td>
+      <td>2.051</td>
+      <td>2.808</td>
+      <td>0.280</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Nong Bua</td>
+      <td>365</td>
+      <td>1.900</td>
+      <td>2.633</td>
+      <td>0.324</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Phaisali</td>
+      <td>365</td>
+      <td>1.963</td>
+      <td>2.680</td>
+      <td>0.312</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Phayuha Khiri</td>
+      <td>365</td>
+      <td>2.036</td>
+      <td>2.744</td>
+      <td>0.295</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Tak Fa</td>
+      <td>365</td>
+      <td>1.980</td>
+      <td>2.692</td>
+      <td>0.321</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Takhli</td>
+      <td>365</td>
+      <td>1.963</td>
+      <td>2.650</td>
+      <td>0.335</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Nakhon Sawan — Tha Tako</td>
+      <td>365</td>
+      <td>1.919</td>
+      <td>2.608</td>
+      <td>0.328</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Bueng Sam Phan</td>
+      <td>365</td>
+      <td>1.917</td>
+      <td>2.612</td>
+      <td>0.324</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Chon Daen</td>
+      <td>365</td>
+      <td>1.889</td>
+      <td>2.603</td>
+      <td>0.367</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Khao Kho</td>
+      <td>365</td>
+      <td>1.950</td>
+      <td>2.760</td>
+      <td>0.305</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Lom Kao</td>
+      <td>365</td>
+      <td>2.205</td>
+      <td>3.092</td>
+      <td>0.341</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Lom Sak</td>
+      <td>365</td>
+      <td>1.982</td>
+      <td>2.764</td>
+      <td>0.324</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Mueang Phetchabun</td>
+      <td>365</td>
+      <td>2.049</td>
+      <td>2.846</td>
+      <td>0.320</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Nam Nao</td>
+      <td>365</td>
+      <td>2.206</td>
+      <td>3.004</td>
+      <td>0.319</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Nong Phai</td>
+      <td>365</td>
+      <td>2.044</td>
+      <td>2.710</td>
+      <td>0.336</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Si Thep</td>
+      <td>365</td>
+      <td>2.012</td>
+      <td>2.748</td>
+      <td>0.334</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Wang Pong</td>
+      <td>365</td>
+      <td>1.926</td>
+      <td>2.662</td>
+      <td>0.322</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phetchabun — Wichian Buri</td>
+      <td>365</td>
+      <td>1.994</td>
+      <td>2.683</td>
+      <td>0.342</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Bang Mun Nak</td>
+      <td>365</td>
+      <td>1.988</td>
+      <td>2.712</td>
+      <td>0.289</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Bueng Na Rang</td>
+      <td>365</td>
+      <td>1.985</td>
+      <td>2.758</td>
+      <td>0.308</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Dong Charoen</td>
+      <td>365</td>
+      <td>1.926</td>
+      <td>2.603</td>
+      <td>0.335</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Mueang Phichit</td>
+      <td>365</td>
+      <td>1.936</td>
+      <td>2.694</td>
+      <td>0.310</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Pho Prathap Chang</td>
+      <td>365</td>
+      <td>1.971</td>
+      <td>2.733</td>
+      <td>0.321</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Pho Thale</td>
+      <td>365</td>
+      <td>2.051</td>
+      <td>2.827</td>
+      <td>0.270</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Sak Lek</td>
+      <td>365</td>
+      <td>1.889</td>
+      <td>2.658</td>
+      <td>0.288</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Sam Ngam</td>
+      <td>365</td>
+      <td>1.985</td>
+      <td>2.723</td>
+      <td>0.333</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Taphan Hin</td>
+      <td>365</td>
+      <td>1.961</td>
+      <td>2.680</td>
+      <td>0.309</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Thap Khlo</td>
+      <td>365</td>
+      <td>1.894</td>
+      <td>2.592</td>
+      <td>0.331</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Wachirabarami</td>
+      <td>365</td>
+      <td>1.989</td>
+      <td>2.725</td>
+      <td>0.332</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phichit — Wang Sai Phun</td>
+      <td>365</td>
+      <td>1.900</td>
+      <td>2.654</td>
+      <td>0.287</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phitsanulok — Bang Krathum</td>
+      <td>365</td>
+      <td>1.912</td>
+      <td>2.735</td>
+      <td>0.309</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phitsanulok — Bang Rakam</td>
+      <td>365</td>
+      <td>2.012</td>
+      <td>2.824</td>
+      <td>0.308</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phitsanulok — Chat Trakan</td>
+      <td>365</td>
+      <td>2.073</td>
+      <td>2.929</td>
+      <td>0.291</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phitsanulok — Mueang Phitsanulok</td>
+      <td>365</td>
+      <td>1.942</td>
+      <td>2.809</td>
+      <td>0.305</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phitsanulok — Nakhon Thai</td>
+      <td>365</td>
+      <td>1.956</td>
+      <td>2.758</td>
+      <td>0.341</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phitsanulok — Noen Maprang</td>
+      <td>365</td>
+      <td>2.012</td>
+      <td>2.733</td>
+      <td>0.304</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phitsanulok — Phrom Phiram</td>
+      <td>365</td>
+      <td>1.892</td>
+      <td>2.789</td>
+      <td>0.275</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phitsanulok — Wang Thong</td>
+      <td>365</td>
+      <td>2.009</td>
+      <td>2.824</td>
+      <td>0.301</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Phitsanulok — Wat Bot</td>
+      <td>365</td>
+      <td>1.955</td>
+      <td>2.841</td>
+      <td>0.273</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Sukhothai — Ban Dan Lan Hoi</td>
+      <td>365</td>
+      <td>2.076</td>
+      <td>2.870</td>
+      <td>0.324</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Sukhothai — Khiri Mat</td>
+      <td>365</td>
+      <td>1.898</td>
+      <td>2.686</td>
+      <td>0.344</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Sukhothai — Kong Krailat</td>
+      <td>365</td>
+      <td>1.946</td>
+      <td>2.799</td>
+      <td>0.295</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Sukhothai — Mueang Sukhothai</td>
+      <td>365</td>
+      <td>1.955</td>
+      <td>2.763</td>
+      <td>0.309</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Sukhothai — Sawankhalok</td>
+      <td>365</td>
+      <td>1.917</td>
+      <td>2.803</td>
+      <td>0.282</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Sukhothai — Si Nakhon</td>
+      <td>365</td>
+      <td>1.928</td>
+      <td>2.811</td>
+      <td>0.280</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Sukhothai — Si Samrong</td>
+      <td>365</td>
+      <td>1.997</td>
+      <td>2.834</td>
+      <td>0.293</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Sukhothai — Si Satchanalai</td>
+      <td>365</td>
+      <td>1.978</td>
+      <td>2.903</td>
+      <td>0.221</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Sukhothai — Thung Saliam</td>
+      <td>365</td>
+      <td>1.897</td>
+      <td>2.773</td>
+      <td>0.312</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Ban Tak</td>
+      <td>365</td>
+      <td>2.004</td>
+      <td>2.847</td>
+      <td>0.387</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Mae Ramat</td>
+      <td>365</td>
+      <td>2.135</td>
+      <td>2.944</td>
+      <td>0.448</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Mae Sot</td>
+      <td>365</td>
+      <td>2.172</td>
+      <td>2.958</td>
+      <td>0.417</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Mueang Tak</td>
+      <td>365</td>
+      <td>2.122</td>
+      <td>2.937</td>
+      <td>0.396</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Phop Phra</td>
+      <td>365</td>
+      <td>2.170</td>
+      <td>3.006</td>
+      <td>0.415</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Sam Ngao</td>
+      <td>365</td>
+      <td>1.980</td>
+      <td>2.784</td>
+      <td>0.360</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Tha Song Yang</td>
+      <td>365</td>
+      <td>2.119</td>
+      <td>2.929</td>
+      <td>0.563</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Umphang</td>
+      <td>365</td>
+      <td>2.043</td>
+      <td>2.778</td>
+      <td>0.507</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Tak — Wang Chao</td>
+      <td>365</td>
+      <td>2.153</td>
+      <td>2.943</td>
+      <td>0.379</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uthai Thani — Ban Rai</td>
+      <td>365</td>
+      <td>2.340</td>
+      <td>3.061</td>
+      <td>0.368</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uthai Thani — Huai Khot</td>
+      <td>365</td>
+      <td>2.324</td>
+      <td>3.127</td>
+      <td>0.310</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uthai Thani — Lan Sak</td>
+      <td>365</td>
+      <td>2.266</td>
+      <td>3.033</td>
+      <td>0.328</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uthai Thani — Mueang Uthai Thani</td>
+      <td>365</td>
+      <td>2.044</td>
+      <td>2.737</td>
+      <td>0.321</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uthai Thani — Nong Chang</td>
+      <td>365</td>
+      <td>2.131</td>
+      <td>2.899</td>
+      <td>0.321</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uthai Thani — Nong Khayang</td>
+      <td>365</td>
+      <td>2.066</td>
+      <td>2.775</td>
+      <td>0.318</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uthai Thani — Sawang Arom</td>
+      <td>365</td>
+      <td>2.171</td>
+      <td>2.918</td>
+      <td>0.305</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uthai Thani — Thap Than</td>
+      <td>365</td>
+      <td>2.117</td>
+      <td>2.852</td>
+      <td>0.318</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uttaradit — Ban Khok</td>
+      <td>365</td>
+      <td>2.210</td>
+      <td>3.145</td>
+      <td>0.255</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uttaradit — Fak Tha</td>
+      <td>365</td>
+      <td>2.130</td>
+      <td>3.026</td>
+      <td>0.245</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uttaradit — Laplae</td>
+      <td>365</td>
+      <td>2.016</td>
+      <td>2.951</td>
+      <td>0.244</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uttaradit — Mueang Uttaradit</td>
+      <td>365</td>
+      <td>1.895</td>
+      <td>2.813</td>
+      <td>0.283</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uttaradit — Nam Pat</td>
+      <td>365</td>
+      <td>2.083</td>
+      <td>2.961</td>
+      <td>0.214</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uttaradit — Phichai</td>
+      <td>365</td>
+      <td>1.921</td>
+      <td>2.794</td>
+      <td>0.273</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uttaradit — Tha Pla</td>
+      <td>365</td>
+      <td>1.934</td>
+      <td>2.746</td>
+      <td>0.326</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uttaradit — Thong Saen Khan</td>
+      <td>365</td>
+      <td>1.986</td>
+      <td>2.845</td>
+      <td>0.264</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>รังสีคลื่นสั้นรายวัน (MJ/m²/วัน)</td>
+      <td>Uttaradit — Tron</td>
+      <td>365</td>
+      <td>1.974</td>
+      <td>2.829</td>
+      <td>0.300</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Bueng Samakkhi</td>
+      <td>365</td>
+      <td>0.559</td>
+      <td>0.724</td>
+      <td>0.904</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Khanu Woralaksaburi</td>
+      <td>365</td>
+      <td>0.569</td>
+      <td>0.738</td>
+      <td>0.906</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Khlong Khlung</td>
+      <td>365</td>
+      <td>0.547</td>
+      <td>0.735</td>
+      <td>0.907</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Khlong Lan</td>
+      <td>365</td>
+      <td>0.522</td>
+      <td>0.674</td>
+      <td>0.883</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Kosamphi Nakhon</td>
+      <td>365</td>
+      <td>0.578</td>
+      <td>0.723</td>
+      <td>0.909</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Lan Krabue</td>
+      <td>365</td>
+      <td>0.536</td>
+      <td>0.699</td>
+      <td>0.914</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Mueang Kamphaeng Phet</td>
+      <td>365</td>
+      <td>0.531</td>
+      <td>0.699</td>
+      <td>0.907</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Pang Sila Thong</td>
+      <td>365</td>
+      <td>0.557</td>
+      <td>0.725</td>
+      <td>0.881</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Phran Kratai</td>
+      <td>365</td>
+      <td>0.567</td>
+      <td>0.734</td>
+      <td>0.895</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Sai Ngam</td>
+      <td>365</td>
+      <td>0.524</td>
+      <td>0.693</td>
+      <td>0.913</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Kamphaeng Phet — Sai Thong Watthana</td>
+      <td>365</td>
+      <td>0.524</td>
+      <td>0.693</td>
+      <td>0.913</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Banphot Phisai</td>
+      <td>365</td>
+      <td>0.609</td>
+      <td>0.794</td>
+      <td>0.906</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Chum Saeng</td>
+      <td>365</td>
+      <td>0.610</td>
+      <td>0.774</td>
+      <td>0.909</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Chum Ta Bong</td>
+      <td>365</td>
+      <td>0.610</td>
+      <td>0.774</td>
+      <td>0.907</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Kao Liao</td>
+      <td>365</td>
+      <td>0.655</td>
+      <td>0.846</td>
+      <td>0.899</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Krok Phra</td>
+      <td>365</td>
+      <td>0.643</td>
+      <td>0.837</td>
+      <td>0.874</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Lat Yao</td>
+      <td>365</td>
+      <td>0.640</td>
+      <td>0.807</td>
+      <td>0.904</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Mae Poen</td>
+      <td>365</td>
+      <td>0.609</td>
+      <td>0.792</td>
+      <td>0.892</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Mae Wong</td>
+      <td>365</td>
+      <td>0.556</td>
+      <td>0.707</td>
+      <td>0.909</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Mueang Nakhon Sawan</td>
+      <td>365</td>
+      <td>0.647</td>
+      <td>0.832</td>
+      <td>0.884</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Nong Bua</td>
+      <td>365</td>
+      <td>0.551</td>
+      <td>0.702</td>
+      <td>0.892</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Phaisali</td>
+      <td>365</td>
+      <td>0.600</td>
+      <td>0.773</td>
+      <td>0.867</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Phayuha Khiri</td>
+      <td>365</td>
+      <td>0.641</td>
+      <td>0.828</td>
+      <td>0.862</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Tak Fa</td>
+      <td>365</td>
+      <td>0.659</td>
+      <td>0.857</td>
+      <td>0.855</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Takhli</td>
+      <td>365</td>
+      <td>0.673</td>
+      <td>0.868</td>
+      <td>0.839</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Nakhon Sawan — Tha Tako</td>
+      <td>365</td>
+      <td>0.607</td>
+      <td>0.774</td>
+      <td>0.893</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Bueng Sam Phan</td>
+      <td>365</td>
+      <td>0.582</td>
+      <td>0.769</td>
+      <td>0.872</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Chon Daen</td>
+      <td>365</td>
+      <td>0.567</td>
+      <td>0.750</td>
+      <td>0.846</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Khao Kho</td>
+      <td>365</td>
+      <td>0.634</td>
+      <td>0.847</td>
+      <td>0.832</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Lom Kao</td>
+      <td>365</td>
+      <td>0.616</td>
+      <td>0.832</td>
+      <td>0.860</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Lom Sak</td>
+      <td>365</td>
+      <td>0.668</td>
+      <td>0.856</td>
+      <td>0.891</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Mueang Phetchabun</td>
+      <td>365</td>
+      <td>0.637</td>
+      <td>0.817</td>
+      <td>0.895</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Nam Nao</td>
+      <td>365</td>
+      <td>0.699</td>
+      <td>0.975</td>
+      <td>0.868</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Nong Phai</td>
+      <td>365</td>
+      <td>0.550</td>
+      <td>0.715</td>
+      <td>0.898</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Si Thep</td>
+      <td>365</td>
+      <td>0.588</td>
+      <td>0.774</td>
+      <td>0.874</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Wang Pong</td>
+      <td>365</td>
+      <td>0.674</td>
+      <td>0.848</td>
+      <td>0.863</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phetchabun — Wichian Buri</td>
+      <td>365</td>
+      <td>0.555</td>
+      <td>0.722</td>
+      <td>0.892</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Bang Mun Nak</td>
+      <td>365</td>
+      <td>0.577</td>
+      <td>0.736</td>
+      <td>0.918</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Bueng Na Rang</td>
+      <td>365</td>
+      <td>0.554</td>
+      <td>0.714</td>
+      <td>0.907</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Dong Charoen</td>
+      <td>365</td>
+      <td>0.546</td>
+      <td>0.695</td>
+      <td>0.892</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Mueang Phichit</td>
+      <td>365</td>
+      <td>0.567</td>
+      <td>0.734</td>
+      <td>0.906</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Pho Prathap Chang</td>
+      <td>365</td>
+      <td>0.544</td>
+      <td>0.698</td>
+      <td>0.908</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Pho Thale</td>
+      <td>365</td>
+      <td>0.566</td>
+      <td>0.738</td>
+      <td>0.909</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Sak Lek</td>
+      <td>365</td>
+      <td>0.589</td>
+      <td>0.761</td>
+      <td>0.897</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Sam Ngam</td>
+      <td>365</td>
+      <td>0.546</td>
+      <td>0.696</td>
+      <td>0.908</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Taphan Hin</td>
+      <td>365</td>
+      <td>0.551</td>
+      <td>0.711</td>
+      <td>0.917</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Thap Khlo</td>
+      <td>365</td>
+      <td>0.512</td>
+      <td>0.663</td>
+      <td>0.907</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Wachirabarami</td>
+      <td>365</td>
+      <td>0.545</td>
+      <td>0.695</td>
+      <td>0.908</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phichit — Wang Sai Phun</td>
+      <td>365</td>
+      <td>0.581</td>
+      <td>0.746</td>
+      <td>0.899</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phitsanulok — Bang Krathum</td>
+      <td>365</td>
+      <td>0.573</td>
+      <td>0.739</td>
+      <td>0.900</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phitsanulok — Bang Rakam</td>
+      <td>365</td>
+      <td>0.549</td>
+      <td>0.704</td>
+      <td>0.907</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phitsanulok — Chat Trakan</td>
+      <td>365</td>
+      <td>0.614</td>
+      <td>0.783</td>
+      <td>0.879</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phitsanulok — Mueang Phitsanulok</td>
+      <td>365</td>
+      <td>0.585</td>
+      <td>0.748</td>
+      <td>0.895</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phitsanulok — Nakhon Thai</td>
+      <td>365</td>
+      <td>0.581</td>
+      <td>0.741</td>
+      <td>0.896</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phitsanulok — Noen Maprang</td>
+      <td>365</td>
+      <td>0.631</td>
+      <td>0.805</td>
+      <td>0.880</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phitsanulok — Phrom Phiram</td>
+      <td>365</td>
+      <td>0.573</td>
+      <td>0.734</td>
+      <td>0.905</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phitsanulok — Wang Thong</td>
+      <td>365</td>
+      <td>0.585</td>
+      <td>0.765</td>
+      <td>0.888</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Phitsanulok — Wat Bot</td>
+      <td>365</td>
+      <td>0.558</td>
+      <td>0.718</td>
+      <td>0.888</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Ban Dan Lan Hoi</td>
+      <td>365</td>
+      <td>0.643</td>
+      <td>0.820</td>
+      <td>0.906</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Khiri Mat</td>
+      <td>365</td>
+      <td>0.656</td>
+      <td>0.841</td>
+      <td>0.862</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Kong Krailat</td>
+      <td>365</td>
+      <td>0.567</td>
+      <td>0.733</td>
+      <td>0.910</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Mueang Sukhothai</td>
+      <td>365</td>
+      <td>0.625</td>
+      <td>0.797</td>
+      <td>0.906</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Sawankhalok</td>
+      <td>365</td>
+      <td>0.610</td>
+      <td>0.784</td>
+      <td>0.909</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Si Nakhon</td>
+      <td>365</td>
+      <td>0.586</td>
+      <td>0.763</td>
+      <td>0.903</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Si Samrong</td>
+      <td>365</td>
+      <td>0.618</td>
+      <td>0.783</td>
+      <td>0.910</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Si Satchanalai</td>
+      <td>365</td>
+      <td>0.633</td>
+      <td>0.809</td>
+      <td>0.904</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Sukhothai — Thung Saliam</td>
+      <td>365</td>
+      <td>0.597</td>
+      <td>0.780</td>
+      <td>0.911</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Tak — Ban Tak</td>
+      <td>365</td>
+      <td>0.573</td>
+      <td>0.730</td>
+      <td>0.914</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Tak — Mae Ramat</td>
+      <td>365</td>
+      <td>0.486</td>
+      <td>0.623</td>
+      <td>0.917</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Tak — Mae Sot</td>
+      <td>365</td>
+      <td>0.497</td>
+      <td>0.634</td>
+      <td>0.916</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Tak — Mueang Tak</td>
+      <td>365</td>
+      <td>0.603</td>
+      <td>0.769</td>
+      <td>0.910</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Tak — Phop Phra</td>
+      <td>365</td>
+      <td>0.470</td>
+      <td>0.620</td>
+      <td>0.885</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Tak — Sam Ngao</td>
+      <td>365</td>
+      <td>0.490</td>
+      <td>0.615</td>
+      <td>0.906</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Tak — Tha Song Yang</td>
+      <td>365</td>
+      <td>0.525</td>
+      <td>0.656</td>
+      <td>0.876</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Tak — Umphang</td>
+      <td>365</td>
+      <td>0.442</td>
+      <td>0.573</td>
+      <td>0.891</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Tak — Wang Chao</td>
+      <td>365</td>
+      <td>0.557</td>
+      <td>0.722</td>
+      <td>0.908</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uthai Thani — Ban Rai</td>
+      <td>365</td>
+      <td>0.570</td>
+      <td>0.742</td>
+      <td>0.842</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uthai Thani — Huai Khot</td>
+      <td>365</td>
+      <td>0.634</td>
+      <td>0.835</td>
+      <td>0.858</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uthai Thani — Lan Sak</td>
+      <td>365</td>
+      <td>0.599</td>
+      <td>0.772</td>
+      <td>0.880</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uthai Thani — Mueang Uthai Thani</td>
+      <td>365</td>
+      <td>0.653</td>
+      <td>0.839</td>
+      <td>0.885</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uthai Thani — Nong Chang</td>
+      <td>365</td>
+      <td>0.638</td>
+      <td>0.829</td>
+      <td>0.879</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uthai Thani — Nong Khayang</td>
+      <td>365</td>
+      <td>0.635</td>
+      <td>0.820</td>
+      <td>0.886</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uthai Thani — Sawang Arom</td>
+      <td>365</td>
+      <td>0.636</td>
+      <td>0.802</td>
+      <td>0.889</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uthai Thani — Thap Than</td>
+      <td>365</td>
+      <td>0.607</td>
+      <td>0.777</td>
+      <td>0.883</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uttaradit — Ban Khok</td>
+      <td>365</td>
+      <td>0.754</td>
+      <td>1.003</td>
+      <td>0.885</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uttaradit — Fak Tha</td>
+      <td>365</td>
+      <td>0.732</td>
+      <td>0.967</td>
+      <td>0.870</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uttaradit — Laplae</td>
+      <td>365</td>
+      <td>0.613</td>
+      <td>0.817</td>
+      <td>0.859</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uttaradit — Mueang Uttaradit</td>
+      <td>365</td>
+      <td>0.590</td>
+      <td>0.770</td>
+      <td>0.893</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uttaradit — Nam Pat</td>
+      <td>365</td>
+      <td>0.658</td>
+      <td>0.849</td>
+      <td>0.891</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uttaradit — Phichai</td>
+      <td>365</td>
+      <td>0.595</td>
+      <td>0.757</td>
+      <td>0.898</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uttaradit — Tha Pla</td>
+      <td>365</td>
+      <td>0.580</td>
+      <td>0.746</td>
+      <td>0.887</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uttaradit — Thong Saen Khan</td>
+      <td>365</td>
+      <td>0.604</td>
+      <td>0.775</td>
+      <td>0.894</td>
+    </tr>
+    <tr>
+      <td>ตรวจสอบ (ปี 2025)</td>
+      <td>อุณหภูมิเฉลี่ยรายวัน (°C)</td>
+      <td>Uttaradit — Tron</td>
+      <td>365</td>
+      <td>0.567</td>
+      <td>0.742</td>
+      <td>0.894</td>
+    </tr>
+  </tbody>
+</table></div>
+      </details>
+    </section>
+
+    <section id="classification">
+      <h2>4. จำแนกกลุ่มความผันผวน</h2>
+      <p>XGBoost Classifier จัดระดับความเปลี่ยนแปลงของวันถัดไปเป็น ต่ำ/ปานกลาง/สูง โดยจุดตัดมาจากข้อมูล Train ปี 2020–2024</p>
+      <ul>
+        <li><strong>Accuracy:</strong> สัดส่วนตัวอย่างที่จำแนกถูกทั้งหมด</li>
+        <li><strong>Macro F1:</strong> ค่าเฉลี่ย F1 ของแต่ละชั้น ให้น้ำหนักแต่ละชั้นเท่ากัน จึงช่วยดูว่ารุ่นทำงานกับชั้นส่วนน้อยได้หรือไม่</li>
+      </ul>
+      <p>ค่าจุดตัดในตารางเป็นเกณฑ์แบ่งคะแนนความผันผวน ไม่ใช่ความน่าจะเป็นของการเกิดเหตุการณ์</p>
+      <figure><img src="classification_metrics.png" alt="กราฟ Accuracy และ Macro F1 ของตัวจำแนก"></figure>
+      <div class="table-wrap"><table class="dataframe metrics">
+  <thead>
+    <tr style="text-align: right;">
+      <th>โมเดล</th>
+      <th>ชุดข้อมูล</th>
+      <th>Accuracy</th>
+      <th>Macro F1</th>
+      <th>เกณฑ์แบ่งระดับต่ำ</th>
+      <th>เกณฑ์แบ่งระดับสูง</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>XGBoost</td>
+      <td>ตรวจสอบ (ปี 2025)</td>
       <td>0.449</td>
       <td>0.449</td>
       <td>0.292</td>
       <td>0.548</td>
     </tr>
     <tr>
-      <td>xgboost_classifier</td>
-      <td>test</td>
+      <td>XGBoost</td>
+      <td>ทดสอบ (ปี 2026)</td>
       <td>0.504</td>
       <td>0.479</td>
       <td>0.292</td>
       <td>0.548</td>
     </tr>
   </tbody>
-</table>
-  <div class="split">
-    <figure><img src="volatility_confusion_matrix_2025_validation.png" alt="2025 validation confusion matrix"></figure>
-    <figure><img src="volatility_confusion_matrix_2026_test.png" alt="2026 test confusion matrix"></figure>
-  </div>
+</table></div>
+      <p><strong>วิธีอ่าน Confusion Matrix:</strong> แถวคือระดับจริง คอลัมน์คือระดับที่โมเดลทำนาย ตัวเลขบนแนวทแยงคือทำนายถูก ส่วนตัวเลขนอกแนวทแยงคือสับสนระหว่างระดับ</p>
+      <div class="split">
+        <figure><img src="volatility_confusion_matrix_2025_validation.png" alt="Confusion Matrix ชุดตรวจสอบปี 2025"><figcaption>ชุดตรวจสอบปี 2025</figcaption></figure>
+        <figure><img src="volatility_confusion_matrix_2026_test.png" alt="Confusion Matrix ชุดทดสอบปี 2026"><figcaption>ชุดทดสอบปี 2026</figcaption></figure>
+      </div>
+    </section>
 
-  <h2>Anomaly alerts</h2>
-  <img src="anomaly_alert_counts.png" alt="Heatwave, storm-like proxy, and other anomaly counts">
-  <table border="1" class="dataframe metrics">
+    <section id="anomalies">
+      <h2>5. ตรวจจับความผิดปกติและแจ้งเตือน</h2>
+      <p>Isolation Forest เรียนรู้รูปแบบปกติจากปี 2020–2024 แล้วให้คะแนนข้อมูลในปี 2025 และ 2026 ส่วนรายการแจ้งเตือนใช้เกณฑ์ต่อไปนี้:</p>
+      <ul>
+        <li><strong>คลื่นความร้อน:</strong> อุณหภูมิสูงสุดรายวันถึงหรือเกินเปอร์เซ็นไทล์ที่ 95 ของอำเภอนั้นอย่างน้อย 3 วันติดต่อกัน</li>
+        <li><strong>อากาศคล้ายพายุ (proxy):</strong> เป็น anomaly และมีลมแรงผิดปกติ หรือมีเมฆมากร่วมกับรังสีดวงอาทิตย์ต่ำผิดปกติ</li>
+        <li><strong>ความผิดปกติอื่น:</strong> ถูก Isolation Forest ระบุว่าผิดปกติ แต่ไม่เข้ากฎสองประเภทข้างต้น</li>
+      </ul>
+      <p class="note">จำนวนในตารางเป็นรายการแจ้งเตือนจากเกณฑ์ ไม่ใช่จำนวนพายุที่ยืนยันแล้ว ชุดข้อมูลไม่มีปริมาณฝนและความกดอากาศ จึงไม่สามารถยืนยันพายุได้</p>
+      <figure><img src="anomaly_alert_counts.png" alt="จำนวนรายการแจ้งเตือนแต่ละประเภทในชุด validation และ test"></figure>
+      <div class="table-wrap"><table class="dataframe metrics">
   <thead>
     <tr style="text-align: right;">
-      <th>split</th>
-      <th>heatwave</th>
-      <th>storm_like_proxy</th>
-      <th>other_anomaly</th>
+      <th>ชุดข้อมูล</th>
+      <th>คลื่นความร้อน</th>
+      <th>อากาศคล้ายพายุ (proxy)</th>
+      <th>ความผิดปกติอื่น</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td>2025 Validation</td>
+      <td>ตรวจสอบ (ปี 2025)</td>
       <td>163</td>
       <td>237</td>
       <td>97</td>
     </tr>
     <tr>
-      <td>2026 Test</td>
+      <td>ทดสอบ (ปี 2026)</td>
       <td>882</td>
       <td>189</td>
       <td>114</td>
     </tr>
   </tbody>
-</table>
+</table></div>
+    </section>
 
-  <p>Machine-readable outputs: <code>../results/</code>.</p>
+    <section id="next-steps">
+      <h2>แนวทางต่อยอดที่น่าสนใจ</h2>
+      <ol>
+        <li>เพิ่มข้อมูลวัดจริง เช่น ฝนและความกดอากาศ เพื่อประเมินหรือยืนยันการเตือนพายุได้ตรงขึ้น</li>
+        <li>ติดตามผลปี 2026 เมื่อข้อมูลครบปี และทดสอบซ้ำกับปีใหม่เพื่อดูว่าโมเดลทนต่อการเปลี่ยนแปลงตามเวลาได้หรือไม่</li>
+        <li>ตรวจสอบอำเภอ/เดือนที่มี error สูง และพิจารณาตัวแปรเฉพาะพื้นที่หรือฤดูกาล</li>
+        <li>พิจารณาช่วงความไม่แน่นอนของคำพยากรณ์ ก่อนนำค่าไปใช้ตัดสินใจจริง</li>
+      </ol>
+    </section>
+  </main>
+  <footer>
+    <p>ผลลัพธ์แบบเครื่องอ่านได้อยู่ใน <code>../results/</code> รายงานนี้ทำงานแบบไฟล์ HTML ในเครื่องและไม่ส่งข้อมูลไปยังบริการ AI ภายนอก</p>
+  </footer>
 </body>
 </html>
