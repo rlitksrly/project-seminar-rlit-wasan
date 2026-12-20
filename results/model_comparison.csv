@@ -1,0 +1,4 @@
+model,MAE,RMSE,R2,val_MAE,val_RMSE,val_R2,train_seconds,predict_seconds,best_iteration,n_features
+Multiple Linear Regression,81.3903,115.6433,0.8447,74.6636,110.2502,0.8516,2.5,0.03,,13
+LightGBM Regressor,21.7298,47.3872,0.9739,23.9442,49.2031,0.9704,144.9,9.06,528,13
+XGBoost Regressor,21.6742,47.3578,0.974,23.8583,49.0951,0.9706,313.98,3.82,567,13

@@ -1,0 +1,90 @@
+==============================================================================
+compare_models.py | เปรียบเทียบ MLR / LightGBM / XGBoost สำหรับ shortwave_radiation
+==============================================================================
+
+[1/6] ตรวจสอบข้อมูลต้นฉบับ (อ่านเท่านั้น) -> results/data_summary.txt
+  - 8,968,176 แถว × 13 คอลัมน์ | 2015-01-01T00:00 .. 2025-12-31T23:00 | 96,432 ชั่วโมง | 93 อำเภอ
+  - 787,896 แถว × 13 คอลัมน์ | 2026-01-01T00:00 .. 2026-12-19T23:00 | 8,472 ชั่วโมง | 93 อำเภอ
+  - locations.csv: 93 แถว, จับคู่อำเภอกับ Parquet ได้ 93
+  เขียนไฟล์: results/data_summary.txt
+
+[2/6] โหลดข้อมูลทั้ง 2 ไฟล์ ต่อกัน และสร้างฟีเจอร์
+  รวม 9,756,072 แถว, 13 ฟีเจอร์: hour, hour_sin, hour_cos, month, doy_sin, doy_cos, temperature_2m, relative_humidity_2m, wind_speed_10m, cloud_cover, latitude, longitude, elevation
+  ใช้เวลาโหลด/สร้างฟีเจอร์ 5.8 วินาที
+
+[3/6] แบ่งชุดข้อมูลตามลำดับเวลา (Temporal Split, ไม่สุ่มแถว)
+  Train      n =  8,153,496   ช่วงเวลา: 2015-01-01T00:00:00 .. 2024-12-31T23:00:00
+  Validation n =    814,680   ช่วงเวลา: 2025-01-01T00:00:00 .. 2025-12-31T23:00:00
+  Test       n =    787,896   ช่วงเวลา: 2026-01-01T00:00:00 .. 2026-12-19T23:00:00
+  Train=2015-2024 | Validation=2025 (early stopping) | Test=2026 (historical_2026_present.parquet)
+
+[4/6] เทรนและประเมินโมเดล (Test Set)
+  แถวกลางวัน (target > 0): Validation 431,416 แถว (52.96%) | Test 417,753 แถว (53.02%)
+
+  >>> Multiple Linear Regression (Baseline)
+  Validation (2025): MAE=74.6636  RMSE=110.2502  R2=0.8516
+  Test (2026)       : MAE=81.3903  RMSE=115.6433  R2=0.8447
+  Test daytime only : MAE=127.2476  RMSE=149.3870  R2=0.7207  (val daytime R2=0.7258)
+  fit 2.5s | predict 0.0s | best_iteration=None
+
+  >>> LightGBM Regressor
+[100]	validation's rmse: 51.3383
+[200]	validation's rmse: 49.727
+[300]	validation's rmse: 49.3993
+[400]	validation's rmse: 49.3064
+[500]	validation's rmse: 49.2185
+  Validation (2025): MAE=23.9442  RMSE=49.2031  R2=0.9704
+  Test (2026)       : MAE=21.7298  RMSE=47.3872  R2=0.9739
+  Test daytime only : MAE=40.7377  RMSE=65.0722  R2=0.9470  (val daytime R2=0.9412)
+  fit 144.9s | predict 9.1s | best_iteration=528
+
+  >>> XGBoost Regressor
+[0]	validation-rmse:273.18405
+[100]	validation-rmse:51.67087
+[200]	validation-rmse:50.08686
+[300]	validation-rmse:49.49710
+[400]	validation-rmse:49.25251
+[500]	validation-rmse:49.15440
+[600]	validation-rmse:49.12862
+[627]	validation-rmse:49.11419
+  Validation (2025): MAE=23.8583  RMSE=49.0951  R2=0.9706
+  Test (2026)       : MAE=21.6742  RMSE=47.3578  R2=0.9740
+  Test daytime only : MAE=40.4688  RMSE=65.0272  R2=0.9471  (val daytime R2=0.9414)
+  fit 314.0s | predict 3.8s | best_iteration=567
+
+[5/6] บันทึกผลการเปรียบเทียบ -> results/model_comparison.csv
+                     model     MAE     RMSE     R2  val_RMSE  val_R2  train_seconds best_iteration
+Multiple Linear Regression 81.3903 115.6433 0.8447  110.2502  0.8516           2.50               
+        LightGBM Regressor 21.7298  47.3872 0.9739   49.2031  0.9704         144.90            528
+         XGBoost Regressor 21.6742  47.3578 0.9740   49.0951  0.9706         313.98            567
+
+  ตาราง daytime-only metrics (เฉพาะแถว shortwave_radiation > 0) -> results/model_comparison_daytime.csv
+  n = 417,753 แถว = 53.02% ของ Test (ตัดแถวกลางคืน 46.98% ออก)
+                     model      MAE     RMSE     R2  val_MAE  val_RMSE  val_R2
+Multiple Linear Regression 127.2476 149.3870 0.7207 123.6513  145.9731  0.7258
+        LightGBM Regressor  40.7377  65.0722 0.9470  45.0609   67.6113  0.9412
+         XGBoost Regressor  40.4688  65.0272 0.9471  44.7511   67.4592  0.9414
+
+[6/6] สร้างกราฟเปรียบเทียบ (DPI 300)
+  เขียนไฟล์: results/model_comparison_bar.png
+  เขียนไฟล์: results/prediction_vs_actual.png
+  กราฟเส้น: 168 ชั่วโมง (2026-01-01 00:00:00 .. 2026-01-07 23:00:00), 15,624 แถว (ค่าเฉลี่ยรายชั่วโมงของ 93 อำเภอ)
+
+==============================================================================
+สรุปผลบน Test Set (ปี 2026, 787,896 แถว)
+==============================================================================
+  XGBoost Regressor            MAE= 21.6742  RMSE= 47.3578  R2= 0.9740  (val_R2=0.9706)
+  LightGBM Regressor           MAE= 21.7298  RMSE= 47.3872  R2= 0.9739  (val_R2=0.9704)
+  Multiple Linear Regression   MAE= 81.3903  RMSE=115.6433  R2= 0.8447  (val_R2=0.8516)
+
+  ตาราง daytime-only (เฉพาะแถว shortwave_radiation > 0, n=417,753 แถว = 53.02% ของ Test):
+  XGBoost Regressor            MAE= 40.4688  RMSE= 65.0272  R2= 0.9471  (val_day_R2=0.9414)
+  LightGBM Regressor           MAE= 40.7377  RMSE= 65.0722  R2= 0.9470  (val_day_R2=0.9412)
+  Multiple Linear Regression   MAE=127.2476  RMSE=149.3870  R2= 0.7207  (val_day_R2=0.7258)
+
+  โมเดลที่แม่นยำที่สุด (RMSE ต่ำสุด): XGBoost Regressor
+    - RMSE ลดลง 59.05% เมื่อเทียบกับ Multiple Linear Regression (Baseline)
+    - ค่าเฉลี่ย shortwave_radiation ใน Test: 222.20 W/m²
+    - สัดส่วนแถวใน Test ที่เป็นเวลากลางคืน (shortwave_radiation = 0): 46.98%
+
+เสร็จสมบูรณ์: ผลลัพธ์ทั้งหมดอยู่ในโฟลเดอร์ results/

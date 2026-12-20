@@ -1,0 +1,4 @@
+model,subset,n_test_rows,share_of_test_pct,MAE,RMSE,R2,val_MAE,val_RMSE,val_R2
+Multiple Linear Regression,daytime (shortwave_radiation > 0),417753,53.02,127.2476,149.387,0.7207,123.6513,145.9731,0.7258
+LightGBM Regressor,daytime (shortwave_radiation > 0),417753,53.02,40.7377,65.0722,0.947,45.0609,67.6113,0.9412
+XGBoost Regressor,daytime (shortwave_radiation > 0),417753,53.02,40.4688,65.0272,0.9471,44.7511,67.4592,0.9414
