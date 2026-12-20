@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weather analytics results</title>
+  <style>
+    body { font: 16px/1.55 system-ui, sans-serif; margin: 2rem auto; max-width: 1200px; padding: 0 1rem; color: #20242a; }
+    h1, h2 { color: #19324d; }
+    .note { background: #fff4d6; border-left: 4px solid #d59b23; padding: .8rem 1rem; }
+    .metrics { border-collapse: collapse; width: 100%; margin: 1rem 0 2rem; }
+    .metrics th, .metrics td { border: 1px solid #d7dce2; padding: .45rem .6rem; text-align: left; }
+    .metrics th { background: #edf2f7; }
+    img { display: block; max-width: 100%; height: auto; margin: 1rem 0 2rem; border: 1px solid #e1e5ea; }
+    .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+    code { background: #f0f2f4; padding: .1rem .25rem; }
+  </style>
+</head>
+<body>
+  <h1>Weather analytics results</h1>
+  <p>Data window: 2020-2026.
+     Train targets: 2020-2024;
+     validation: 2025; test: 2026 through 2026-12-19.</p>
+  <p>Rows — train: 169,260,
+     validation: 33,945,
+     test: 32,829.</p>
+  <p class="note">ET0 is an FAO-56 estimate, not measured evapotranspiration.
+     Storm-like alerts are proxies because rainfall and pressure are unavailable.
+     The 2026 test period is partial and should not be compared as a full-year score.</p>
+
+  <h2>Regression comparison</h2>
+  <p>Model selection uses 2025 validation RMSE; 2026 is held out for final testing.</p>
+  <img src="regression_metrics.png" alt="Regression metrics by model, target, and split">
+  <table border="1" class="dataframe metrics">
+  <thead>
+    <tr style="text-align: right;">
+      <th>model</th>
+      <th>split_validation</th>
+      <th>target</th>
+      <th>mae_validation</th>
+      <th>rmse_validation</th>
+      <th>r2_validation</th>
+      <th>split_test</th>
+      <th>mae_test</th>
+      <th>rmse_test</th>
+      <th>r2_test</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Linear</td>
+      <td>validation</td>
+      <td>Mean temperature (°C)</td>
+      <td>0.590</td>
+      <td>0.766</td>
+      <td>0.925</td>
+      <td>test</td>
+      <td>0.542</td>
+      <td>0.706</td>
+      <td>0.932</td>
+    </tr>
+    <tr>
+      <td>LSTM</td>
+      <td>validation</td>
+      <td>FAO-56 ET0 (mm/day)</td>
+      <td>0.677</td>
+      <td>0.912</td>
+      <td>0.720</td>
+      <td>test</td>
+      <td>0.688</td>
+      <td>0.925</td>
+      <td>0.780</td>
+    </tr>
+    <tr>
+      <td>LSTM</td>
+      <td>validation</td>
+      <td>Solar irradiation (MJ/m²/day)</td>
+      <td>2.037</td>
+      <td>2.826</td>
+      <td>0.334</td>
+      <td>test</td>
+      <td>1.793</td>
+      <td>2.601</td>
+      <td>0.425</td>
+    </tr>
+  </tbody>
+</table>
+  <details><summary>All regression metrics</summary><table border="1" class="dataframe metrics">
+  <thead>
+    <tr style="text-align: right;">
+      <th>model</th>
+      <th>split</th>
+      <th>target</th>
+      <th>mae</th>
+      <th>rmse</th>
+      <th>r2</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>LSTM</td>
+      <td>2025 Validation</td>
+      <td>Solar irradiation (MJ/m²/day)</td>
+      <td>2.037</td>
+      <td>2.826</td>
+      <td>0.334</td>
+    </tr>
+    <tr>
+      <td>LSTM</td>
+      <td>2025 Validation</td>
+      <td>Mean temperature (°C)</td>
+      <td>0.608</td>
+      <td>0.781</td>
+      <td>0.922</td>
+    </tr>
+    <tr>
+      <td>LSTM</td>
+      <td>2025 Validation</td>
+      <td>FAO-56 ET0 (mm/day)</td>
+      <td>0.677</td>
+      <td>0.912</td>
+      <td>0.720</td>
+    </tr>
+    <tr>
+      <td>LSTM</td>
+      <td>2026 Test</td>
+      <td>Solar irradiation (MJ/m²/day)</td>
+      <td>1.793</td>
+      <td>2.601</td>
+      <td>0.425</td>
+    </tr>
+    <tr>
+      <td>LSTM</td>
+      <td>2026 Test</td>
+      <td>Mean temperature (°C)</td>
+      <td>0.583</td>
+      <td>0.751</td>
+      <td>0.923</td>
+    </tr>
+    <tr>
+      <td>LSTM</td>
+      <td>2026 Test</td>
+      <td>FAO-56 ET0 (mm/day)</td>
+      <td>0.688</td>
+      <td>0.925</td>
+      <td>0.780</td>
+    </tr>
+    <tr>
+      <td>Linear</td>
+      <td>2025 Validation</td>
+      <td>Solar irradiation (MJ/m²/day)</td>
+      <td>2.065</td>
+      <td>2.849</td>
+      <td>0.323</td>
+    </tr>
+    <tr>
+      <td>Linear</td>
+      <td>2025 Validation</td>
+      <td>Mean temperature (°C)</td>
+      <td>0.590</td>
+      <td>0.766</td>
+      <td>0.925</td>
+    </tr>
+    <tr>
+      <td>Linear</td>
+      <td>2025 Validation</td>
+      <td>FAO-56 ET0 (mm/day)</td>
+      <td>0.692</td>
+      <td>0.927</td>
+      <td>0.711</td>
+    </tr>
+    <tr>
+      <td>Linear</td>
+      <td>2026 Test</td>
+      <td>Solar irradiation (MJ/m²/day)</td>
+      <td>1.871</td>
+      <td>2.677</td>
+      <td>0.390</td>
+    </tr>
+    <tr>
+      <td>Linear</td>
+      <td>2026 Test</td>
+      <td>Mean temperature (°C)</td>
+      <td>0.542</td>
+      <td>0.706</td>
+      <td>0.932</td>
+    </tr>
+    <tr>
+      <td>Linear</td>
+      <td>2026 Test</td>
+      <td>FAO-56 ET0 (mm/day)</td>
+      <td>0.691</td>
+      <td>0.924</td>
+      <td>0.781</td>
+    </tr>
+    <tr>
+      <td>LightGBM</td>
+      <td>2025 Validation</td>
+      <td>Solar irradiation (MJ/m²/day)</td>
+      <td>2.104</td>
+      <td>2.931</td>
+      <td>0.284</td>
+    </tr>
+    <tr>
+      <td>LightGBM</td>
+      <td>2025 Validation</td>
+      <td>Mean temperature (°C)</td>
+      <td>0.595</td>
+      <td>0.779</td>
+      <td>0.922</td>
+    </tr>
+    <tr>
+      <td>LightGBM</td>
+      <td>2025 Validation</td>
+      <td>FAO-56 ET0 (mm/day)</td>
+      <td>0.698</td>
+      <td>0.935</td>
+      <td>0.706</td>
+    </tr>
+    <tr>
+      <td>LightGBM</td>
+      <td>2026 Test</td>
+      <td>Solar irradiation (MJ/m²/day)</td>
+      <td>1.834</td>
+      <td>2.668</td>
+      <td>0.395</td>
+    </tr>
+    <tr>
+      <td>LightGBM</td>
+      <td>2026 Test</td>
+      <td>Mean temperature (°C)</td>
+      <td>0.559</td>
+      <td>0.732</td>
+      <td>0.927</td>
+    </tr>
+    <tr>
+      <td>LightGBM</td>
+      <td>2026 Test</td>
+      <td>FAO-56 ET0 (mm/day)</td>
+      <td>0.700</td>
+      <td>0.947</td>
+      <td>0.770</td>
+    </tr>
+    <tr>
+      <td>XGBoost</td>
+      <td>2025 Validation</td>
+      <td>Solar irradiation (MJ/m²/day)</td>
+      <td>2.116</td>
+      <td>2.938</td>
+      <td>0.281</td>
+    </tr>
+    <tr>
+      <td>XGBoost</td>
+      <td>2025 Validation</td>
+      <td>Mean temperature (°C)</td>
+      <td>0.594</td>
+      <td>0.777</td>
+      <td>0.923</td>
+    </tr>
+    <tr>
+      <td>XGBoost</td>
+      <td>2025 Validation</td>
+      <td>FAO-56 ET0 (mm/day)</td>
+      <td>0.697</td>
+      <td>0.933</td>
+      <td>0.707</td>
+    </tr>
+    <tr>
+      <td>XGBoost</td>
+      <td>2026 Test</td>
+      <td>Solar irradiation (MJ/m²/day)</td>
+      <td>1.842</td>
+      <td>2.672</td>
+      <td>0.393</td>
+    </tr>
+    <tr>
+      <td>XGBoost</td>
+      <td>2026 Test</td>
+      <td>Mean temperature (°C)</td>
+      <td>0.560</td>
+      <td>0.732</td>
+      <td>0.927</td>
+    </tr>
+    <tr>
+      <td>XGBoost</td>
+      <td>2026 Test</td>
+      <td>FAO-56 ET0 (mm/day)</td>
+      <td>0.702</td>
+      <td>0.948</td>
+      <td>0.769</td>
+    </tr>
+  </tbody>
+</table></details>
+
+  <h2>Volatility classification</h2>
+  <img src="classification_metrics.png" alt="Accuracy and macro F1 by split">
+  <table border="1" class="dataframe metrics">
+  <thead>
+    <tr style="text-align: right;">
+      <th>model</th>
+      <th>split</th>
+      <th>accuracy</th>
+      <th>macro_f1</th>
+      <th>volatility_low_threshold</th>
+      <th>volatility_high_threshold</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>xgboost_classifier</td>
+      <td>validation</td>
+      <td>0.449</td>
+      <td>0.449</td>
+      <td>0.292</td>
+      <td>0.548</td>
+    </tr>
+    <tr>
+      <td>xgboost_classifier</td>
+      <td>test</td>
+      <td>0.504</td>
+      <td>0.479</td>
+      <td>0.292</td>
+      <td>0.548</td>
+    </tr>
+  </tbody>
+</table>
+  <div class="split">
+    <figure><img src="volatility_confusion_matrix_2025_validation.png" alt="2025 validation confusion matrix"></figure>
+    <figure><img src="volatility_confusion_matrix_2026_test.png" alt="2026 test confusion matrix"></figure>
+  </div>
+
+  <h2>Anomaly alerts</h2>
+  <img src="anomaly_alert_counts.png" alt="Heatwave, storm-like proxy, and other anomaly counts">
+  <table border="1" class="dataframe metrics">
+  <thead>
+    <tr style="text-align: right;">
+      <th>split</th>
+      <th>heatwave</th>
+      <th>storm_like_proxy</th>
+      <th>other_anomaly</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>2025 Validation</td>
+      <td>163</td>
+      <td>237</td>
+      <td>97</td>
+    </tr>
+    <tr>
+      <td>2026 Test</td>
+      <td>882</td>
+      <td>189</td>
+      <td>114</td>
+    </tr>
+  </tbody>
+</table>
+
+  <p>Machine-readable outputs: <code>../results/</code>.</p>
+</body>
+</html>
