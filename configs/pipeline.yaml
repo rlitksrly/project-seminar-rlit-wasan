@@ -1,0 +1,195 @@
+# Offline pipeline configuration: Multi-Domain Spatio-Temporal Forecasting System
+# 9 lower-northern provinces of Thailand, hourly Open-Meteo data 2015-01-01..2026-12-19.
+# All paths are relative to the repository root (D:\seminar).
+
+project:
+  name: multi-domain-spatio-temporal-forecasting
+  seed: 42
+  timezone: Asia/Bangkok
+  timezone_offset_hours: 7
+
+paths:
+  locations_csv: locations.csv
+  parquet_2015_2025: data/2015_2025/historical_2015_2025.parquet
+  parquet_2026_present: data/2026_present/historical_2026_present.parquet
+  artifacts_dir: artifacts
+  interim_dir: artifacts/interim
+  models_dir: artifacts/models
+  predictions_dir: artifacts/predictions
+  results_tables_dir: results/tables
+  results_figures_dir: results/figures
+  results_logs_dir: results/logs
+
+input:
+  time_format: "%Y-%m-%dT%H:%M"
+  expected_provinces: 9
+  expected_districts: 93
+  expected_rows_2015_2025: 8968176
+  expected_rows_2026_present: 787896
+  expected_hours_total: 104904
+  expected_merged_rows: 9756072
+  time_min: "2015-01-01T00:00"
+  time_max: "2026-12-19T23:00"
+  weather_columns:
+    - temperature_2m
+    - relative_humidity_2m
+    - wind_speed_10m
+    - cloud_cover
+    - shortwave_radiation
+    - direct_normal_irradiance
+    - diffuse_radiation
+  units:
+    temperature_2m: degC
+    relative_humidity_2m: "%"
+    wind_speed_10m: km/h (at 10 m)
+    cloud_cover: "%"
+    shortwave_radiation: W/m2 (GHI)
+    direct_normal_irradiance: W/m2 (DNI)
+    diffuse_radiation: W/m2 (DHI)
+    latitude_longitude: degrees (WGS84)
+    elevation: m
+
+split:
+  mode: primary                 # primary | alternative
+  primary:
+    train_years: [2015, 2024]
+    val_years: [2025, 2025]
+    test_years: [2026, 2026]
+  alternative:
+    train_years: [2020, 2024]
+    val_years: [2025, 2025]
+    test_years: [2026, 2026]
+  drop_warmup_per_district: true
+
+horizon:
+  primary_hours: 1              # forecast t+1 hour; every feature uses data <= t
+  multi_horizon_hours: [1, 3, 6, 24]
+
+features:
+  district_chunk_size: 8         # districts per processing chunk / parquet row group
+  warmup_hours: 24
+  lag_hours: [1, 2, 3, 24]
+  lag_drivers:
+    - temperature_2m
+    - relative_humidity_2m
+    - wind_speed_10m
+    - cloud_cover
+    - shortwave_radiation
+  rolling_windows_hours: [3, 24]
+  rolling_drivers:
+    - shortwave_radiation
+    - temperature_2m
+    - cloud_cover
+    - wind_speed_10m
+  rolling_stats: [mean, std]
+  cyclic_periods:
+    hour: 24.0
+    day_of_year: 365.25
+    month: 12.0
+  seasons:
+    cool: [11, 12, 1, 2]        # Nov-Feb
+    hot: [3, 4, 5]              # Mar-May
+    rainy: [6, 7, 8, 9, 10]     # Jun-Oct
+
+solar:
+  pv_tilt: latitude             # fixed tilt = district latitude, facing south
+  ground_albedo: 0.2
+  noct_c: 45.0
+  temp_coeff_per_c: -0.004      # gamma_T for P_PV derating
+  pv_stc_kwp: 1.0               # P_PV normalised per kWp -> kW/kWp
+  ramp_event_quantile: 0.95     # computed on train years only (Step 4 use)
+  solar_constant: 1361.0        # W/m2
+
+spatial:
+  k_neighbors: 5
+  max_distance_km: 100.0
+  idw_power: 1.0
+  variables: [cloud_cover, wind_speed_10m]
+  neighbor_lag_hours: [1, 2]
+
+agriculture:
+  et0_albedo: 0.23
+  drought_windows_days: [7, 30, 90]
+  climatology_smooth_days: 15
+  climatology_years: [2015, 2024]
+  drought_sd_scope: district    # sd of daily ET0 over train years per district
+
+cooling:
+  cdh_base_c: 26.0              # CDH = max(T - 26, 0) per hour, degC*h
+
+risk:
+  kt_class_mode: fixed          # fixed | tercile
+  kt_clear_min: 0.65            # kt >= 0.65 -> Clear (2)
+  kt_cloudy_max: 0.35           # kt < 0.35 -> Cloudy (0); 0.35..0.65 -> Partly (1)
+  kt_tercile_q: [0.33, 0.67]    # only used when kt_class_mode == tercile
+  anomaly_contamination: 0.01
+  anomaly_random_state: 42
+
+targets:
+  hourly_primary:
+    module1_solar: p_pv
+    module2_microclimate: cloud_cover
+    module3_agriculture: et0_h
+    module4_cooling: cdh_hour
+  hourly_secondary:
+    module1_solar: ramp_pv
+    module2_microclimate: wind_speed_10m
+    module3_agriculture: et0_24h
+    module4_cooling: heat_index
+  daily_regression: drought_30d
+  daily_classification: kt_class
+  class_names: [Cloudy, Partly, Clear]
+
+modeling:
+  n_jobs: 11
+  seed: 42
+  # CPU-budget strategy: GBDT trains on a deterministic 1-in-stride systematic
+  # subsample of the hourly train matrix (stride 5 is coprime with 24 h, so all
+  # hours/seasons/years are covered). MLR uses the full train matrix (streaming).
+  gbdt_train_stride: 5
+  lgbm_max_rounds: 350
+  lgbm_early_stopping: 30
+  lgbm_learning_rate: 0.1
+  lgbm_num_leaves: 31
+  lgbm_min_data_in_leaf: 100
+  lgbm_feature_fraction: 0.85
+  lgbm_bagging_fraction: 0.8
+  lgbm_lambda_l2: 1.0
+  lgbm_max_bin: 127
+  xgb_max_rounds: 350
+  xgb_early_stopping: 30
+  xgb_max_depth: 6
+  xgb_eta: 0.1
+  xgb_subsample: 0.8
+  xgb_colsample_bytree: 0.85
+  xgb_min_child_weight: 20
+  xgb_reg_lambda: 1.0
+  xgb_max_bin: 128
+  lstm_sequence_length: 24
+  lstm_hidden: 96
+  lstm_layers: 2
+  lstm_embedding_dim: 8
+  lstm_dropout: 0.15
+  lstm_batch_size: 2048
+  lstm_inference_batch_size: 4096
+  lstm_learning_rate: 0.001
+  lstm_weight_decay: 0.00001
+  lstm_max_epochs: 8         # CPU budget (~75-90 s/epoch on 80.7k windows)
+  lstm_patience: 3
+  lstm_train_stride: 101     # coprime with 24 h -> all hours/seasons covered
+  lstm_val_stride: 101
+  shap_sample_rows: 30000
+
+outputs:
+  merged_hourly: artifacts/interim/merged_hourly.parquet
+  location_master: artifacts/interim/location_master.parquet
+  features_hourly: artifacts/interim/features_hourly.parquet
+  features_daily: artifacts/interim/features_daily.parquet
+  model_matrix_hourly: artifacts/interim/model_matrix_hourly
+  model_matrix_daily: artifacts/interim/model_matrix_daily.parquet
+  features_manifest: artifacts/models/features_manifest.json
+  scaler: artifacts/models/scaler.joblib
+  qc_report: results/tables/01_data_integrity_report.csv
+  feature_qc_report: results/tables/02_feature_qc_report.csv
+  feature_dictionary: results/tables/03_feature_dictionary.csv
+  split_summary: results/tables/04_split_summary.csv

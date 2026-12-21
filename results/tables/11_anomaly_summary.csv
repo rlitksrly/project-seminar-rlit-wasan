@@ -1,0 +1,331 @@
+﻿model,split,group_type,group_value,n_rows,n_flagged,flagged_pct,mean_anomaly_score
+IsolationForest,train,overall,all,331359,3314,1.0001,0.431793
+IsolationForest,train,month,01,25947,527,2.0311,0.434017
+IsolationForest,train,month,02,23715,304,1.2819,0.434143
+IsolationForest,train,month,03,25947,230,0.8864,0.436812
+IsolationForest,train,month,04,27900,405,1.4516,0.441166
+IsolationForest,train,month,05,28830,618,2.1436,0.440932
+IsolationForest,train,month,06,27900,163,0.5842,0.432765
+IsolationForest,train,month,07,28830,160,0.555,0.428551
+IsolationForest,train,month,08,28830,149,0.5168,0.425004
+IsolationForest,train,month,09,27900,108,0.3871,0.426951
+IsolationForest,train,month,10,28830,131,0.4544,0.423818
+IsolationForest,train,month,11,27900,132,0.4731,0.426607
+IsolationForest,train,month,12,28830,387,1.3424,0.431904
+IsolationForest,train,district,Kamphaeng Phet: Bueng Samakkhi,3563,1,0.0281,0.414847
+IsolationForest,train,district,Kamphaeng Phet: Khanu Woralaksaburi,3563,4,0.1123,0.421599
+IsolationForest,train,district,Kamphaeng Phet: Khlong Khlung,3563,2,0.0561,0.416512
+IsolationForest,train,district,Kamphaeng Phet: Khlong Lan,3563,48,1.3472,0.456423
+IsolationForest,train,district,Kamphaeng Phet: Kosamphi Nakhon,3563,7,0.1965,0.429905
+IsolationForest,train,district,Kamphaeng Phet: Lan Krabue,3563,6,0.1684,0.414114
+IsolationForest,train,district,Kamphaeng Phet: Mueang Kamphaeng Phet,3563,3,0.0842,0.417849
+IsolationForest,train,district,Kamphaeng Phet: Pang Sila Thong,3563,14,0.3929,0.43478
+IsolationForest,train,district,Kamphaeng Phet: Phran Kratai,3563,12,0.3368,0.419215
+IsolationForest,train,district,Kamphaeng Phet: Sai Ngam,3563,2,0.0561,0.413009
+IsolationForest,train,district,Kamphaeng Phet: Sai Thong Watthana,3563,1,0.0281,0.413499
+IsolationForest,train,district,Nakhon Sawan: Banphot Phisai,3563,3,0.0842,0.41996
+IsolationForest,train,district,Nakhon Sawan: Chum Saeng,3563,22,0.6175,0.42381
+IsolationForest,train,district,Nakhon Sawan: Chum Ta Bong,3563,17,0.4771,0.429033
+IsolationForest,train,district,Nakhon Sawan: Kao Liao,3563,6,0.1684,0.423235
+IsolationForest,train,district,Nakhon Sawan: Krok Phra,3563,18,0.5052,0.428114
+IsolationForest,train,district,Nakhon Sawan: Lat Yao,3563,12,0.3368,0.423448
+IsolationForest,train,district,Nakhon Sawan: Mae Poen,3563,19,0.5333,0.433146
+IsolationForest,train,district,Nakhon Sawan: Mae Wong,3563,7,0.1965,0.428827
+IsolationForest,train,district,Nakhon Sawan: Mueang Nakhon Sawan,3563,10,0.2807,0.426153
+IsolationForest,train,district,Nakhon Sawan: Nong Bua,3563,13,0.3649,0.422216
+IsolationForest,train,district,Nakhon Sawan: Phaisali,3563,24,0.6736,0.42867
+IsolationForest,train,district,Nakhon Sawan: Phayuha Khiri,3563,21,0.5894,0.430167
+IsolationForest,train,district,Nakhon Sawan: Tak Fa,3563,35,0.9823,0.437848
+IsolationForest,train,district,Nakhon Sawan: Takhli,3563,66,1.8524,0.443572
+IsolationForest,train,district,Nakhon Sawan: Tha Tako,3563,17,0.4771,0.427585
+IsolationForest,train,district,Phetchabun: Bueng Sam Phan,3563,29,0.8139,0.428246
+IsolationForest,train,district,Phetchabun: Chon Daen,3563,24,0.6736,0.425604
+IsolationForest,train,district,Phetchabun: Khao Kho,3563,413,11.5914,0.488641
+IsolationForest,train,district,Phetchabun: Lom Kao,3563,96,2.6944,0.4518
+IsolationForest,train,district,Phetchabun: Lom Sak,3563,37,1.0385,0.441323
+IsolationForest,train,district,Phetchabun: Mueang Phetchabun,3563,16,0.4491,0.432706
+IsolationForest,train,district,Phetchabun: Nam Nao,3563,379,10.6371,0.486554
+IsolationForest,train,district,Phetchabun: Nong Phai,3563,10,0.2807,0.428941
+IsolationForest,train,district,Phetchabun: Si Thep,3563,41,1.1507,0.4418
+IsolationForest,train,district,Phetchabun: Wang Pong,3563,4,0.1123,0.42086
+IsolationForest,train,district,Phetchabun: Wichian Buri,3563,19,0.5333,0.433493
+IsolationForest,train,district,Phichit: Bang Mun Nak,3563,6,0.1684,0.418812
+IsolationForest,train,district,Phichit: Bueng Na Rang,3563,1,0.0281,0.414701
+IsolationForest,train,district,Phichit: Dong Charoen,3563,5,0.1403,0.419883
+IsolationForest,train,district,Phichit: Mueang Phichit,3563,1,0.0281,0.413708
+IsolationForest,train,district,Phichit: Pho Prathap Chang,3563,1,0.0281,0.414533
+IsolationForest,train,district,Phichit: Pho Thale,3563,4,0.1123,0.418409
+IsolationForest,train,district,Phichit: Sak Lek,3563,1,0.0281,0.415468
+IsolationForest,train,district,Phichit: Sam Ngam,3563,1,0.0281,0.413183
+IsolationForest,train,district,Phichit: Taphan Hin,3563,2,0.0561,0.416294
+IsolationForest,train,district,Phichit: Thap Khlo,3563,1,0.0281,0.415942
+IsolationForest,train,district,Phichit: Wachirabarami,3563,2,0.0561,0.413137
+IsolationForest,train,district,Phichit: Wang Sai Phun,3563,1,0.0281,0.414127
+IsolationForest,train,district,Phitsanulok: Bang Krathum,3563,1,0.0281,0.413521
+IsolationForest,train,district,Phitsanulok: Bang Rakam,3563,4,0.1123,0.414364
+IsolationForest,train,district,Phitsanulok: Chat Trakan,3563,107,3.0031,0.464317
+IsolationForest,train,district,Phitsanulok: Mueang Phitsanulok,3563,1,0.0281,0.416532
+IsolationForest,train,district,Phitsanulok: Nakhon Thai,3563,23,0.6455,0.434137
+IsolationForest,train,district,Phitsanulok: Noen Maprang,3563,20,0.5613,0.436451
+IsolationForest,train,district,Phitsanulok: Phrom Phiram,3563,13,0.3649,0.418131
+IsolationForest,train,district,Phitsanulok: Wang Thong,3563,3,0.0842,0.421656
+IsolationForest,train,district,Phitsanulok: Wat Bot,3563,14,0.3929,0.41988
+IsolationForest,train,district,Sukhothai: Ban Dan Lan Hoi,3563,35,0.9823,0.429248
+IsolationForest,train,district,Sukhothai: Khiri Mat,3563,23,0.6455,0.419371
+IsolationForest,train,district,Sukhothai: Kong Krailat,3563,20,0.5613,0.417363
+IsolationForest,train,district,Sukhothai: Mueang Sukhothai,3563,37,1.0385,0.422742
+IsolationForest,train,district,Sukhothai: Sawankhalok,3563,31,0.8701,0.425122
+IsolationForest,train,district,Sukhothai: Si Nakhon,3563,19,0.5333,0.423696
+IsolationForest,train,district,Sukhothai: Si Samrong,3563,29,0.8139,0.425219
+IsolationForest,train,district,Sukhothai: Si Satchanalai,3563,16,0.4491,0.428524
+IsolationForest,train,district,Sukhothai: Thung Saliam,3563,18,0.5052,0.427636
+IsolationForest,train,district,Tak: Ban Tak,3563,22,0.6175,0.434859
+IsolationForest,train,district,Tak: Mae Ramat,3563,100,2.8066,0.467644
+IsolationForest,train,district,Tak: Mae Sot,3563,30,0.842,0.457594
+IsolationForest,train,district,Tak: Mueang Tak,3563,47,1.3191,0.434532
+IsolationForest,train,district,Tak: Phop Phra,3563,141,3.9573,0.476325
+IsolationForest,train,district,Tak: Sam Ngao,3563,30,0.842,0.451997
+IsolationForest,train,district,Tak: Tha Song Yang,3563,181,5.08,0.481947
+IsolationForest,train,district,Tak: Umphang,3563,107,3.0031,0.474104
+IsolationForest,train,district,Tak: Wang Chao,3563,15,0.421,0.436384
+IsolationForest,train,district,Uthai Thani: Ban Rai,3563,158,4.4345,0.474107
+IsolationForest,train,district,Uthai Thani: Huai Khot,3563,22,0.6175,0.437226
+IsolationForest,train,district,Uthai Thani: Lan Sak,3563,21,0.5894,0.433278
+IsolationForest,train,district,Uthai Thani: Mueang Uthai Thani,3563,23,0.6455,0.435398
+IsolationForest,train,district,Uthai Thani: Nong Chang,3563,20,0.5613,0.431105
+IsolationForest,train,district,Uthai Thani: Nong Khayang,3563,27,0.7578,0.43459
+IsolationForest,train,district,Uthai Thani: Sawang Arom,3563,15,0.421,0.424984
+IsolationForest,train,district,Uthai Thani: Thap Than,3563,11,0.3087,0.426534
+IsolationForest,train,district,Uttaradit: Ban Khok,3563,240,6.7359,0.47808
+IsolationForest,train,district,Uttaradit: Fak Tha,3563,69,1.9366,0.454708
+IsolationForest,train,district,Uttaradit: Laplae,3563,26,0.7297,0.428714
+IsolationForest,train,district,Uttaradit: Mueang Uttaradit,3563,10,0.2807,0.427928
+IsolationForest,train,district,Uttaradit: Nam Pat,3563,45,1.263,0.446925
+IsolationForest,train,district,Uttaradit: Phichai,3563,19,0.5333,0.419943
+IsolationForest,train,district,Uttaradit: Tha Pla,3563,23,0.6455,0.439679
+IsolationForest,train,district,Uttaradit: Thong Saen Khan,3563,4,0.1123,0.422635
+IsolationForest,train,district,Uttaradit: Tron,3563,10,0.2807,0.421946
+IsolationForest,train,year,2015,25575,161,0.6295,0.42919
+IsolationForest,train,year,2016,34038,974,2.8615,0.440186
+IsolationForest,train,year,2017,33945,379,1.1165,0.431539
+IsolationForest,train,year,2018,33945,417,1.2285,0.433562
+IsolationForest,train,year,2019,33945,227,0.6687,0.430756
+IsolationForest,train,year,2020,34038,198,0.5817,0.433551
+IsolationForest,train,year,2021,33945,241,0.71,0.431444
+IsolationForest,train,year,2022,33945,287,0.8455,0.42987
+IsolationForest,train,year,2023,33945,224,0.6599,0.430259
+IsolationForest,train,year,2024,34038,206,0.6052,0.42692
+IsolationForest,val,overall,all,33945,406,1.1961,0.431897
+IsolationForest,val,month,01,2883,107,3.7114,0.441139
+IsolationForest,val,month,02,2604,59,2.2657,0.436564
+IsolationForest,val,month,03,2883,35,1.214,0.4382
+IsolationForest,val,month,04,2790,3,0.1075,0.433139
+IsolationForest,val,month,05,2883,0,0.0,0.424306
+IsolationForest,val,month,06,2790,0,0.0,0.424828
+IsolationForest,val,month,07,2883,13,0.4509,0.422241
+IsolationForest,val,month,08,2883,60,2.0812,0.439742
+IsolationForest,val,month,09,2790,4,0.1434,0.422726
+IsolationForest,val,month,10,2883,2,0.0694,0.428677
+IsolationForest,val,month,11,2790,101,3.6201,0.445242
+IsolationForest,val,month,12,2883,22,0.7631,0.426363
+IsolationForest,val,district,Kamphaeng Phet: Bueng Samakkhi,365,0,0.0,0.414547
+IsolationForest,val,district,Kamphaeng Phet: Khanu Woralaksaburi,365,0,0.0,0.418877
+IsolationForest,val,district,Kamphaeng Phet: Khlong Khlung,365,0,0.0,0.41592
+IsolationForest,val,district,Kamphaeng Phet: Khlong Lan,365,8,2.1918,0.458148
+IsolationForest,val,district,Kamphaeng Phet: Kosamphi Nakhon,365,0,0.0,0.430838
+IsolationForest,val,district,Kamphaeng Phet: Lan Krabue,365,0,0.0,0.41478
+IsolationForest,val,district,Kamphaeng Phet: Mueang Kamphaeng Phet,365,0,0.0,0.418784
+IsolationForest,val,district,Kamphaeng Phet: Pang Sila Thong,365,0,0.0,0.435961
+IsolationForest,val,district,Kamphaeng Phet: Phran Kratai,365,0,0.0,0.416882
+IsolationForest,val,district,Kamphaeng Phet: Sai Ngam,365,0,0.0,0.413803
+IsolationForest,val,district,Kamphaeng Phet: Sai Thong Watthana,365,0,0.0,0.414659
+IsolationForest,val,district,Nakhon Sawan: Banphot Phisai,365,0,0.0,0.420413
+IsolationForest,val,district,Nakhon Sawan: Chum Saeng,365,0,0.0,0.422921
+IsolationForest,val,district,Nakhon Sawan: Chum Ta Bong,365,3,0.8219,0.427998
+IsolationForest,val,district,Nakhon Sawan: Kao Liao,365,6,1.6438,0.42538
+IsolationForest,val,district,Nakhon Sawan: Krok Phra,365,0,0.0,0.424053
+IsolationForest,val,district,Nakhon Sawan: Lat Yao,365,4,1.0959,0.423562
+IsolationForest,val,district,Nakhon Sawan: Mae Poen,365,2,0.5479,0.433852
+IsolationForest,val,district,Nakhon Sawan: Mae Wong,365,0,0.0,0.428553
+IsolationForest,val,district,Nakhon Sawan: Mueang Nakhon Sawan,365,1,0.274,0.426681
+IsolationForest,val,district,Nakhon Sawan: Nong Bua,365,0,0.0,0.419996
+IsolationForest,val,district,Nakhon Sawan: Phaisali,365,3,0.8219,0.429207
+IsolationForest,val,district,Nakhon Sawan: Phayuha Khiri,365,3,0.8219,0.432575
+IsolationForest,val,district,Nakhon Sawan: Tak Fa,365,11,3.0137,0.441394
+IsolationForest,val,district,Nakhon Sawan: Takhli,365,19,5.2055,0.44926
+IsolationForest,val,district,Nakhon Sawan: Tha Tako,365,0,0.0,0.426829
+IsolationForest,val,district,Phetchabun: Bueng Sam Phan,365,3,0.8219,0.428871
+IsolationForest,val,district,Phetchabun: Chon Daen,365,8,2.1918,0.430609
+IsolationForest,val,district,Phetchabun: Khao Kho,365,49,13.4247,0.490884
+IsolationForest,val,district,Phetchabun: Lom Kao,365,3,0.8219,0.447603
+IsolationForest,val,district,Phetchabun: Lom Sak,365,7,1.9178,0.453131
+IsolationForest,val,district,Phetchabun: Mueang Phetchabun,365,1,0.274,0.437206
+IsolationForest,val,district,Phetchabun: Nam Nao,365,70,19.1781,0.493897
+IsolationForest,val,district,Phetchabun: Nong Phai,365,1,0.274,0.429059
+IsolationForest,val,district,Phetchabun: Si Thep,365,7,1.9178,0.443485
+IsolationForest,val,district,Phetchabun: Wang Pong,365,2,0.5479,0.421483
+IsolationForest,val,district,Phetchabun: Wichian Buri,365,2,0.5479,0.432784
+IsolationForest,val,district,Phichit: Bang Mun Nak,365,0,0.0,0.41845
+IsolationForest,val,district,Phichit: Bueng Na Rang,365,0,0.0,0.414534
+IsolationForest,val,district,Phichit: Dong Charoen,365,1,0.274,0.418886
+IsolationForest,val,district,Phichit: Mueang Phichit,365,0,0.0,0.416216
+IsolationForest,val,district,Phichit: Pho Prathap Chang,365,0,0.0,0.415271
+IsolationForest,val,district,Phichit: Pho Thale,365,0,0.0,0.417219
+IsolationForest,val,district,Phichit: Sak Lek,365,0,0.0,0.415898
+IsolationForest,val,district,Phichit: Sam Ngam,365,0,0.0,0.413586
+IsolationForest,val,district,Phichit: Taphan Hin,365,0,0.0,0.41599
+IsolationForest,val,district,Phichit: Thap Khlo,365,0,0.0,0.415813
+IsolationForest,val,district,Phichit: Wachirabarami,365,0,0.0,0.413396
+IsolationForest,val,district,Phichit: Wang Sai Phun,365,0,0.0,0.414995
+IsolationForest,val,district,Phitsanulok: Bang Krathum,365,0,0.0,0.41295
+IsolationForest,val,district,Phitsanulok: Bang Rakam,365,0,0.0,0.414102
+IsolationForest,val,district,Phitsanulok: Chat Trakan,365,19,5.2055,0.467418
+IsolationForest,val,district,Phitsanulok: Mueang Phitsanulok,365,0,0.0,0.414259
+IsolationForest,val,district,Phitsanulok: Nakhon Thai,365,5,1.3699,0.436356
+IsolationForest,val,district,Phitsanulok: Noen Maprang,365,2,0.5479,0.436987
+IsolationForest,val,district,Phitsanulok: Phrom Phiram,365,0,0.0,0.414688
+IsolationForest,val,district,Phitsanulok: Wang Thong,365,0,0.0,0.420888
+IsolationForest,val,district,Phitsanulok: Wat Bot,365,0,0.0,0.417332
+IsolationForest,val,district,Sukhothai: Ban Dan Lan Hoi,365,5,1.3699,0.430552
+IsolationForest,val,district,Sukhothai: Khiri Mat,365,0,0.0,0.416423
+IsolationForest,val,district,Sukhothai: Kong Krailat,365,0,0.0,0.416233
+IsolationForest,val,district,Sukhothai: Mueang Sukhothai,365,2,0.5479,0.420703
+IsolationForest,val,district,Sukhothai: Sawankhalok,365,1,0.274,0.422823
+IsolationForest,val,district,Sukhothai: Si Nakhon,365,0,0.0,0.420766
+IsolationForest,val,district,Sukhothai: Si Samrong,365,4,1.0959,0.424193
+IsolationForest,val,district,Sukhothai: Si Satchanalai,365,0,0.0,0.427573
+IsolationForest,val,district,Sukhothai: Thung Saliam,365,0,0.0,0.42637
+IsolationForest,val,district,Tak: Ban Tak,365,0,0.0,0.436979
+IsolationForest,val,district,Tak: Mae Ramat,365,13,3.5616,0.46906
+IsolationForest,val,district,Tak: Mae Sot,365,6,1.6438,0.45872
+IsolationForest,val,district,Tak: Mueang Tak,365,1,0.274,0.434879
+IsolationForest,val,district,Tak: Phop Phra,365,20,5.4795,0.478771
+IsolationForest,val,district,Tak: Sam Ngao,365,1,0.274,0.452374
+IsolationForest,val,district,Tak: Tha Song Yang,365,18,4.9315,0.483358
+IsolationForest,val,district,Tak: Umphang,365,14,3.8356,0.47471
+IsolationForest,val,district,Tak: Wang Chao,365,1,0.274,0.435132
+IsolationForest,val,district,Uthai Thani: Ban Rai,365,23,6.3014,0.476659
+IsolationForest,val,district,Uthai Thani: Huai Khot,365,2,0.5479,0.435569
+IsolationForest,val,district,Uthai Thani: Lan Sak,365,0,0.0,0.4306
+IsolationForest,val,district,Uthai Thani: Mueang Uthai Thani,365,0,0.0,0.432219
+IsolationForest,val,district,Uthai Thani: Nong Chang,365,0,0.0,0.426819
+IsolationForest,val,district,Uthai Thani: Nong Khayang,365,0,0.0,0.430287
+IsolationForest,val,district,Uthai Thani: Sawang Arom,365,2,0.5479,0.421414
+IsolationForest,val,district,Uthai Thani: Thap Than,365,0,0.0,0.42163
+IsolationForest,val,district,Uttaradit: Ban Khok,365,39,10.6849,0.48414
+IsolationForest,val,district,Uttaradit: Fak Tha,365,10,2.7397,0.461097
+IsolationForest,val,district,Uttaradit: Laplae,365,0,0.0,0.425824
+IsolationForest,val,district,Uttaradit: Mueang Uttaradit,365,0,0.0,0.42571
+IsolationForest,val,district,Uttaradit: Nam Pat,365,4,1.0959,0.447984
+IsolationForest,val,district,Uttaradit: Phichai,365,0,0.0,0.41766
+IsolationForest,val,district,Uttaradit: Tha Pla,365,0,0.0,0.436655
+IsolationForest,val,district,Uttaradit: Thong Saen Khan,365,0,0.0,0.421261
+IsolationForest,val,district,Uttaradit: Tron,365,0,0.0,0.421197
+IsolationForest,val,year,2025,33945,406,1.1961,0.431897
+IsolationForest,test,overall,all,32829,306,0.9321,0.43496
+IsolationForest,test,month,01,2883,34,1.1793,0.430566
+IsolationForest,test,month,02,2604,1,0.0384,0.424398
+IsolationForest,test,month,03,2883,4,0.1387,0.429028
+IsolationForest,test,month,04,2790,47,1.6846,0.436861
+IsolationForest,test,month,05,2883,5,0.1734,0.425337
+IsolationForest,test,month,06,2790,23,0.8244,0.434556
+IsolationForest,test,month,07,2883,28,0.9712,0.431544
+IsolationForest,test,month,08,2883,19,0.659,0.434327
+IsolationForest,test,month,09,2790,56,2.0072,0.441377
+IsolationForest,test,month,10,2883,61,2.1159,0.451172
+IsolationForest,test,month,11,2790,28,1.0036,0.440797
+IsolationForest,test,month,12,1767,0,0.0,0.441526
+IsolationForest,test,district,Kamphaeng Phet: Bueng Samakkhi,353,0,0.0,0.419411
+IsolationForest,test,district,Kamphaeng Phet: Khanu Woralaksaburi,353,1,0.2833,0.421965
+IsolationForest,test,district,Kamphaeng Phet: Khlong Khlung,353,1,0.2833,0.414704
+IsolationForest,test,district,Kamphaeng Phet: Khlong Lan,353,2,0.5666,0.454311
+IsolationForest,test,district,Kamphaeng Phet: Kosamphi Nakhon,353,1,0.2833,0.428356
+IsolationForest,test,district,Kamphaeng Phet: Lan Krabue,353,1,0.2833,0.417505
+IsolationForest,test,district,Kamphaeng Phet: Mueang Kamphaeng Phet,353,1,0.2833,0.417167
+IsolationForest,test,district,Kamphaeng Phet: Pang Sila Thong,353,1,0.2833,0.43257
+IsolationForest,test,district,Kamphaeng Phet: Phran Kratai,353,0,0.0,0.417708
+IsolationForest,test,district,Kamphaeng Phet: Sai Ngam,353,1,0.2833,0.415511
+IsolationForest,test,district,Kamphaeng Phet: Sai Thong Watthana,353,0,0.0,0.416301
+IsolationForest,test,district,Nakhon Sawan: Banphot Phisai,353,0,0.0,0.421976
+IsolationForest,test,district,Nakhon Sawan: Chum Saeng,353,0,0.0,0.431641
+IsolationForest,test,district,Nakhon Sawan: Chum Ta Bong,353,2,0.5666,0.425401
+IsolationForest,test,district,Nakhon Sawan: Kao Liao,353,0,0.0,0.42856
+IsolationForest,test,district,Nakhon Sawan: Krok Phra,353,2,0.5666,0.427183
+IsolationForest,test,district,Nakhon Sawan: Lat Yao,353,3,0.8499,0.42766
+IsolationForest,test,district,Nakhon Sawan: Mae Poen,353,0,0.0,0.427989
+IsolationForest,test,district,Nakhon Sawan: Mae Wong,353,1,0.2833,0.423098
+IsolationForest,test,district,Nakhon Sawan: Mueang Nakhon Sawan,353,2,0.5666,0.43298
+IsolationForest,test,district,Nakhon Sawan: Nong Bua,353,0,0.0,0.420659
+IsolationForest,test,district,Nakhon Sawan: Phaisali,353,0,0.0,0.430007
+IsolationForest,test,district,Nakhon Sawan: Phayuha Khiri,353,0,0.0,0.433627
+IsolationForest,test,district,Nakhon Sawan: Tak Fa,353,2,0.5666,0.437915
+IsolationForest,test,district,Nakhon Sawan: Takhli,353,4,1.1331,0.445879
+IsolationForest,test,district,Nakhon Sawan: Tha Tako,353,1,0.2833,0.430864
+IsolationForest,test,district,Phetchabun: Bueng Sam Phan,353,0,0.0,0.42878
+IsolationForest,test,district,Phetchabun: Chon Daen,353,0,0.0,0.426069
+IsolationForest,test,district,Phetchabun: Khao Kho,353,45,12.7479,0.492557
+IsolationForest,test,district,Phetchabun: Lom Kao,353,0,0.0,0.446105
+IsolationForest,test,district,Phetchabun: Lom Sak,353,0,0.0,0.444037
+IsolationForest,test,district,Phetchabun: Mueang Phetchabun,353,0,0.0,0.437856
+IsolationForest,test,district,Phetchabun: Nam Nao,353,56,15.864,0.495304
+IsolationForest,test,district,Phetchabun: Nong Phai,353,0,0.0,0.432945
+IsolationForest,test,district,Phetchabun: Si Thep,353,0,0.0,0.450368
+IsolationForest,test,district,Phetchabun: Wang Pong,353,0,0.0,0.428443
+IsolationForest,test,district,Phetchabun: Wichian Buri,353,0,0.0,0.439168
+IsolationForest,test,district,Phichit: Bang Mun Nak,353,1,0.2833,0.421754
+IsolationForest,test,district,Phichit: Bueng Na Rang,353,0,0.0,0.419922
+IsolationForest,test,district,Phichit: Dong Charoen,353,0,0.0,0.422007
+IsolationForest,test,district,Phichit: Mueang Phichit,353,0,0.0,0.420444
+IsolationForest,test,district,Phichit: Pho Prathap Chang,353,0,0.0,0.420461
+IsolationForest,test,district,Phichit: Pho Thale,353,0,0.0,0.420952
+IsolationForest,test,district,Phichit: Sak Lek,353,0,0.0,0.421858
+IsolationForest,test,district,Phichit: Sam Ngam,353,1,0.2833,0.418819
+IsolationForest,test,district,Phichit: Taphan Hin,353,0,0.0,0.422516
+IsolationForest,test,district,Phichit: Thap Khlo,353,0,0.0,0.417312
+IsolationForest,test,district,Phichit: Wachirabarami,353,1,0.2833,0.418753
+IsolationForest,test,district,Phichit: Wang Sai Phun,353,0,0.0,0.421625
+IsolationForest,test,district,Phitsanulok: Bang Krathum,353,0,0.0,0.419474
+IsolationForest,test,district,Phitsanulok: Bang Rakam,353,0,0.0,0.419684
+IsolationForest,test,district,Phitsanulok: Chat Trakan,353,15,4.2493,0.469595
+IsolationForest,test,district,Phitsanulok: Mueang Phitsanulok,353,1,0.2833,0.421254
+IsolationForest,test,district,Phitsanulok: Nakhon Thai,353,0,0.0,0.438763
+IsolationForest,test,district,Phitsanulok: Noen Maprang,353,1,0.2833,0.438608
+IsolationForest,test,district,Phitsanulok: Phrom Phiram,353,1,0.2833,0.423577
+IsolationForest,test,district,Phitsanulok: Wang Thong,353,0,0.0,0.422557
+IsolationForest,test,district,Phitsanulok: Wat Bot,353,0,0.0,0.420121
+IsolationForest,test,district,Sukhothai: Ban Dan Lan Hoi,353,3,0.8499,0.442104
+IsolationForest,test,district,Sukhothai: Khiri Mat,353,0,0.0,0.418123
+IsolationForest,test,district,Sukhothai: Kong Krailat,353,1,0.2833,0.423174
+IsolationForest,test,district,Sukhothai: Mueang Sukhothai,353,3,0.8499,0.430771
+IsolationForest,test,district,Sukhothai: Sawankhalok,353,3,0.8499,0.43793
+IsolationForest,test,district,Sukhothai: Si Nakhon,353,3,0.8499,0.437045
+IsolationForest,test,district,Sukhothai: Si Samrong,353,4,1.1331,0.439169
+IsolationForest,test,district,Sukhothai: Si Satchanalai,353,1,0.2833,0.430459
+IsolationForest,test,district,Sukhothai: Thung Saliam,353,0,0.0,0.431411
+IsolationForest,test,district,Tak: Ban Tak,353,0,0.0,0.431066
+IsolationForest,test,district,Tak: Mae Ramat,353,7,1.983,0.47056
+IsolationForest,test,district,Tak: Mae Sot,353,1,0.2833,0.460828
+IsolationForest,test,district,Tak: Mueang Tak,353,1,0.2833,0.431504
+IsolationForest,test,district,Tak: Phop Phra,353,8,2.2663,0.47617
+IsolationForest,test,district,Tak: Sam Ngao,353,1,0.2833,0.453844
+IsolationForest,test,district,Tak: Tha Song Yang,353,19,5.3824,0.485908
+IsolationForest,test,district,Tak: Umphang,353,3,0.8499,0.473736
+IsolationForest,test,district,Tak: Wang Chao,353,1,0.2833,0.430782
+IsolationForest,test,district,Uthai Thani: Ban Rai,353,7,1.983,0.471382
+IsolationForest,test,district,Uthai Thani: Huai Khot,353,0,0.0,0.435075
+IsolationForest,test,district,Uthai Thani: Lan Sak,353,0,0.0,0.428628
+IsolationForest,test,district,Uthai Thani: Mueang Uthai Thani,353,3,0.8499,0.438614
+IsolationForest,test,district,Uthai Thani: Nong Chang,353,2,0.5666,0.432629
+IsolationForest,test,district,Uthai Thani: Nong Khayang,353,4,1.1331,0.438094
+IsolationForest,test,district,Uthai Thani: Sawang Arom,353,8,2.2663,0.425465
+IsolationForest,test,district,Uthai Thani: Thap Than,353,3,0.8499,0.425685
+IsolationForest,test,district,Uttaradit: Ban Khok,353,51,14.4476,0.490452
+IsolationForest,test,district,Uttaradit: Fak Tha,353,11,3.1161,0.457426
+IsolationForest,test,district,Uttaradit: Laplae,353,2,0.5666,0.435718
+IsolationForest,test,district,Uttaradit: Mueang Uttaradit,353,1,0.2833,0.434327
+IsolationForest,test,district,Uttaradit: Nam Pat,353,3,0.8499,0.45417
+IsolationForest,test,district,Uttaradit: Phichai,353,0,0.0,0.427799
+IsolationForest,test,district,Uttaradit: Tha Pla,353,4,1.1331,0.442281
+IsolationForest,test,district,Uttaradit: Thong Saen Khan,353,0,0.0,0.432561
+IsolationForest,test,district,Uttaradit: Tron,353,0,0.0,0.433787
+IsolationForest,test,year,2026,32829,306,0.9321,0.43496

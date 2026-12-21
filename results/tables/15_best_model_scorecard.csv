@@ -1,0 +1,6 @@
+﻿module,target,task,best_model,best_MAE,best_RMSE,best_R2,best_accuracy,best_macro_f1,MLR_RMSE,LGBM_RMSE,XGB_RMSE,LSTM_RMSE,MLR_R2,LGBM_R2,XGB_R2,LSTM_R2,n_test,notes
+module1_solar,target_p_pv,regression,xgb,0.013965,0.031517,0.986246,,,0.042843,0.031818,0.031517,0.038448,0.974584,0.985982,0.986246,0.979531,787896,best model = lowest test RMSE among MLR/LightGBM/XGBoost/LSTM
+module2_microclimate,target_cloud_cover,regression,lgbm,10.213098,16.448131,0.832271,,,16.748745,16.448131,16.455207,17.075281,0.826084,0.832271,0.832126,0.819236,787896,best model = lowest test RMSE among MLR/LightGBM/XGBoost/LSTM
+module3_agriculture,target_et0_h,regression,xgb,0.015769,0.028969,0.983163,,,0.038094,0.02933,0.028969,0.034825,0.970885,0.98274,0.983163,0.975668,787896,best model = lowest test RMSE among MLR/LightGBM/XGBoost/LSTM
+module4_cooling,target_cdh_hour,regression,xgb,0.260875,0.503969,0.967859,,,0.618898,0.508509,0.503969,0.588212,0.951529,0.967278,0.967859,0.956216,787896,best model = lowest test RMSE among MLR/LightGBM/XGBoost/LSTM
+module5_risk,target_kt_class,classification,xgb_classifier,,,,0.735478,0.574933,,,,,,,,,32829,accuracy and macro-F1 on day-ahead daily 3-class clearness (test 2026)

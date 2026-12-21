@@ -1,0 +1,134 @@
+﻿column_name,layer,module,role,dtype,unit,formula_or_definition,time_semantics,notes
+temperature_2m,hourly,raw_input,input_raw,float32,degC,Open-Meteo air temperature at 2 m (hourly mean),known at feature time t,source units documented from fetch scripts (Open-Meteo defaults)
+relative_humidity_2m,hourly,raw_input,input_raw,float32,%,Open-Meteo relative humidity at 2 m,known at feature time t,source units documented from fetch scripts (Open-Meteo defaults)
+wind_speed_10m,hourly,raw_input,input_raw,float32,km/h,Open-Meteo wind speed at 10 m (default wind_speed_unit),known at feature time t,source units documented from fetch scripts (Open-Meteo defaults)
+cloud_cover,hourly,raw_input,input_raw,float32,%,Open-Meteo total cloud cover,known at feature time t,source units documented from fetch scripts (Open-Meteo defaults)
+shortwave_radiation,hourly,raw_input,input_raw,float32,W/m2,"Open-Meteo GHI (shortwave radiation, hourly mean)",known at feature time t,source units documented from fetch scripts (Open-Meteo defaults)
+direct_normal_irradiance,hourly,raw_input,input_raw,float32,W/m2,Open-Meteo DNI (beam normal),known at feature time t,source units documented from fetch scripts (Open-Meteo defaults)
+diffuse_radiation,hourly,raw_input,input_raw,float32,W/m2,Open-Meteo DHI (diffuse horizontal),known at feature time t,source units documented from fetch scripts (Open-Meteo defaults)
+ghi_ext,hourly,M1_solar,feature,float32,W/m2,"Extraterrestrial horizontal irradiance: 1361 * E0(n) * max(cos zenith, 0); solar position from Spencer equations with longitude/EoT correction",t,
+poa,hourly,M1_solar,feature,float32,W/m2,"Plane-of-array irradiance, south-facing tilt = latitude, isotropic sky, albedo 0.2: DNI*cos(theta_i) + DHI*(1+cos b)/2 + GHI*0.2*(1-cos b)/2",t,
+t_cell,hourly,M1_solar,feature,float32,degC,"PV cell temperature: T_air + (NOCT-20)/800 * POA, NOCT = 45 C",t,
+p_pv,hourly,M1_solar,feature,float32,kW/kWp,"Normalised PV power (temperature derated): (POA/1000) * (1 - 0.004*(t_cell-25)), clipped >= 0",t,physics-derived proxy target (not metered PV)
+ramp_pv,hourly,M1_solar,feature,float32,kW/kWp per h,PV ramp rate: p_pv(t) - p_pv(t-1),t (uses t and t-1),
+nbr_cloud_lag1,hourly,M2_microclimate,feature,float32,%,"IDW mean cloud_cover of k=5 nearest districts (Haversine, <=100 km) at t-1",t-1,self weight = 0
+nbr_cloud_lag2,hourly,M2_microclimate,feature,float32,%,IDW mean cloud_cover of neighbours at t-2,t-2,
+nbr_wind_lag1,hourly,M2_microclimate,feature,float32,km/h,IDW mean wind_speed_10m of neighbours at t-1,t-1,
+nbr_wind_lag2,hourly,M2_microclimate,feature,float32,km/h,IDW mean wind_speed_10m of neighbours at t-2,t-2,
+cloud_minus_nbr,hourly,M2_microclimate,feature,float32,%,Own cloud_cover(t) minus IDW neighbour mean at t (spatial anomaly),t,
+wind_minus_nbr,hourly,M2_microclimate,feature,float32,km/h,Own wind_speed_10m(t) minus IDW neighbour mean at t,t,
+et0_h,hourly,M3_agriculture,feature,float32,mm/h,FAO-56 hourly Penman-Monteith ET0 (Eq. 53): 0.408*Delta*(Rn-G) + gamma*(37/(T+273))*u2*(es-ea) over Delta+gamma*(1+0.34*u2); u2=0.748*u10(km/h->m/s); Rn from Rs/Rso with cloud-based night ratio,t,physics-derived proxy
+vpd_kpa,hourly,M3_agriculture,feature,float32,kPa,Vapour pressure deficit: es(T) - es(T)*RH/100,t,
+et0_24h,hourly,M3_agriculture,feature,float32,mm,"Trailing 24-hour sum of et0_h (window ends at t, inclusive, min 24 obs)",t-23..t,NaN in first 23 hours of record
+heat_index,hourly,M4_cooling,feature,float32,degC,"NOAA/Rothfusz heat index (with dry/humid adjustments, Steadman simple form below 80 F), floored at air temperature",t,
+cdh_hour,hourly,M4_cooling,feature,float32,degC*h,"Cooling degree hour: max(T - 26, 0) (base 26 C)",t,
+cdh_24h,hourly,M4_cooling,feature,float32,degC*h,Trailing 24-hour sum of cdh_hour (window ends at t),t-23..t,NaN in first 23 hours of record
+kt_hour,hourly,M5_risk,feature,float32,ratio,"Hourly clearness index: GHI / max(ghi_ext,1) clipped 0..1.5 when ghi_ext >= 20 W/m2, else 0",t,0 at night (is_day=0)
+is_day,hourly,M5_risk,feature,float32,flag 0/1,Daytime indicator: ghi_ext >= 20 W/m2,t,used for Kt validity and PV daylight subset
+temperature_2m_lag1,hourly,Step3_temporal,feature,float32,degC,temperature_2m at t-1,t-1,
+temperature_2m_lag2,hourly,Step3_temporal,feature,float32,degC,temperature_2m at t-2,t-2,
+temperature_2m_lag3,hourly,Step3_temporal,feature,float32,degC,temperature_2m at t-3,t-3,
+temperature_2m_lag24,hourly,Step3_temporal,feature,float32,degC,temperature_2m at t-24,t-24,
+relative_humidity_2m_lag1,hourly,Step3_temporal,feature,float32,%,relative_humidity_2m at t-1,t-1,
+relative_humidity_2m_lag2,hourly,Step3_temporal,feature,float32,%,relative_humidity_2m at t-2,t-2,
+relative_humidity_2m_lag3,hourly,Step3_temporal,feature,float32,%,relative_humidity_2m at t-3,t-3,
+relative_humidity_2m_lag24,hourly,Step3_temporal,feature,float32,%,relative_humidity_2m at t-24,t-24,
+wind_speed_10m_lag1,hourly,Step3_temporal,feature,float32,km/h,wind_speed_10m at t-1,t-1,
+wind_speed_10m_lag2,hourly,Step3_temporal,feature,float32,km/h,wind_speed_10m at t-2,t-2,
+wind_speed_10m_lag3,hourly,Step3_temporal,feature,float32,km/h,wind_speed_10m at t-3,t-3,
+wind_speed_10m_lag24,hourly,Step3_temporal,feature,float32,km/h,wind_speed_10m at t-24,t-24,
+cloud_cover_lag1,hourly,Step3_temporal,feature,float32,%,cloud_cover at t-1,t-1,
+cloud_cover_lag2,hourly,Step3_temporal,feature,float32,%,cloud_cover at t-2,t-2,
+cloud_cover_lag3,hourly,Step3_temporal,feature,float32,%,cloud_cover at t-3,t-3,
+cloud_cover_lag24,hourly,Step3_temporal,feature,float32,%,cloud_cover at t-24,t-24,
+shortwave_radiation_lag1,hourly,Step3_temporal,feature,float32,W/m2,shortwave_radiation at t-1,t-1,
+shortwave_radiation_lag2,hourly,Step3_temporal,feature,float32,W/m2,shortwave_radiation at t-2,t-2,
+shortwave_radiation_lag3,hourly,Step3_temporal,feature,float32,W/m2,shortwave_radiation at t-3,t-3,
+shortwave_radiation_lag24,hourly,Step3_temporal,feature,float32,W/m2,shortwave_radiation at t-24,t-24,
+shortwave_radiation_roll3_mean,hourly,Step3_temporal,feature,float32,W/m2,Trailing 3-hour mean of shortwave_radiation ending at t (inclusive),t-2..t,NaN in first warm-up hours
+shortwave_radiation_roll3_std,hourly,Step3_temporal,feature,float32,W/m2,Trailing 3-hour std of shortwave_radiation ending at t (ddof=1),t-2..t,NaN in first warm-up hours
+shortwave_radiation_roll24_mean,hourly,Step3_temporal,feature,float32,W/m2,Trailing 24-hour mean of shortwave_radiation ending at t (inclusive),t-23..t,NaN in first warm-up hours
+shortwave_radiation_roll24_std,hourly,Step3_temporal,feature,float32,W/m2,Trailing 24-hour std of shortwave_radiation ending at t (ddof=1),t-23..t,NaN in first warm-up hours
+temperature_2m_roll3_mean,hourly,Step3_temporal,feature,float32,degC,Trailing 3-hour mean of temperature_2m ending at t (inclusive),t-2..t,NaN in first warm-up hours
+temperature_2m_roll3_std,hourly,Step3_temporal,feature,float32,degC,Trailing 3-hour std of temperature_2m ending at t (ddof=1),t-2..t,NaN in first warm-up hours
+temperature_2m_roll24_mean,hourly,Step3_temporal,feature,float32,degC,Trailing 24-hour mean of temperature_2m ending at t (inclusive),t-23..t,NaN in first warm-up hours
+temperature_2m_roll24_std,hourly,Step3_temporal,feature,float32,degC,Trailing 24-hour std of temperature_2m ending at t (ddof=1),t-23..t,NaN in first warm-up hours
+cloud_cover_roll3_mean,hourly,Step3_temporal,feature,float32,%,Trailing 3-hour mean of cloud_cover ending at t (inclusive),t-2..t,NaN in first warm-up hours
+cloud_cover_roll3_std,hourly,Step3_temporal,feature,float32,%,Trailing 3-hour std of cloud_cover ending at t (ddof=1),t-2..t,NaN in first warm-up hours
+cloud_cover_roll24_mean,hourly,Step3_temporal,feature,float32,%,Trailing 24-hour mean of cloud_cover ending at t (inclusive),t-23..t,NaN in first warm-up hours
+cloud_cover_roll24_std,hourly,Step3_temporal,feature,float32,%,Trailing 24-hour std of cloud_cover ending at t (ddof=1),t-23..t,NaN in first warm-up hours
+wind_speed_10m_roll3_mean,hourly,Step3_temporal,feature,float32,km/h,Trailing 3-hour mean of wind_speed_10m ending at t (inclusive),t-2..t,NaN in first warm-up hours
+wind_speed_10m_roll3_std,hourly,Step3_temporal,feature,float32,km/h,Trailing 3-hour std of wind_speed_10m ending at t (ddof=1),t-2..t,NaN in first warm-up hours
+wind_speed_10m_roll24_mean,hourly,Step3_temporal,feature,float32,km/h,Trailing 24-hour mean of wind_speed_10m ending at t (inclusive),t-23..t,NaN in first warm-up hours
+wind_speed_10m_roll24_std,hourly,Step3_temporal,feature,float32,km/h,Trailing 24-hour std of wind_speed_10m ending at t (ddof=1),t-23..t,NaN in first warm-up hours
+hour_sin,hourly,Step3_temporal,feature,float32,rad,sin(2*pi*hour/24) of feature time t,t,cyclical encoding
+hour_cos,hourly,Step3_temporal,feature,float32,rad,cos(2*pi*hour/24) of feature time t,t,cyclical encoding
+doy_sin,hourly,Step3_temporal,feature,float32,rad,sin(2*pi*day_of_year/365.25) of feature time t,t,cyclical encoding
+doy_cos,hourly,Step3_temporal,feature,float32,rad,cos(2*pi*day_of_year/365.25) of feature time t,t,cyclical encoding
+month_sin,hourly,Step3_temporal,feature,float32,rad,sin(2*pi*month/12) of feature time t,t,cyclical encoding
+month_cos,hourly,Step3_temporal,feature,float32,rad,cos(2*pi*month/12) of feature time t,t,cyclical encoding
+latitude,hourly,static,feature,float32,deg,"district centroid latitude (WGS84), from locations.csv",static,
+longitude,hourly,static,feature,float32,deg,district centroid longitude (WGS84),static,
+elevation,hourly,static,feature,float32,m,district elevation,static,
+district_id,hourly,static,feature_categorical,uint16,id,"Deterministic district id, districts sorted by (provinceNameEn, districtNameEn)",static,categorical: tree native / MLR one-hot / LSTM embedding
+feature_time,hourly,meta,meta,timestamp[s],Asia/Bangkok wall clock,Timestamp of the feature row t,t,
+target_time,hourly,meta,meta,timestamp[s],Asia/Bangkok wall clock,target_time = feature_time + H hours,t+H,
+split,hourly,meta,meta,dictionary,,train / val / test assigned by target timestamp year,target year,no shuffle
+year,hourly,meta,meta,int16,,Year of target_time,t+H,
+season,hourly,meta,meta,dictionary,,"Season of target_time: cool(Nov-Feb), hot(Mar-May), rainy(Jun-Oct)",t+H,
+target_p_pv,hourly,target,target,float32,kW/kWp,p_pv evaluated at t + 1 h,t+1,target
+target_cloud_cover,hourly,target,target,float32,%,cloud_cover evaluated at t + 1 h,t+1,target
+target_wind_speed_10m,hourly,target,target,float32,km/h,wind_speed_10m evaluated at t + 1 h,t+1,target
+target_et0_h,hourly,target,target,float32,mm/h,et0_h evaluated at t + 1 h,t+1,target
+target_et0_24h,hourly,target,target,float32,mm,et0_24h evaluated at t + 1 h,t+1,target
+target_cdh_hour,hourly,target,target,float32,degC*h,cdh_hour evaluated at t + 1 h,t+1,target
+target_heat_index,hourly,target,target,float32,degC,heat_index evaluated at t + 1 h,t+1,target
+target_ramp_pv,hourly,target,target,float32,kW/kWp per h,ramp_pv evaluated at t + 1 h,t+1,target
+PRIMARY::module1_solar,hourly,module1_solar,target_role,,,primary target = target_p_pv,t+H,
+PRIMARY::module2_microclimate,hourly,module2_microclimate,target_role,,,primary target = target_cloud_cover,t+H,
+PRIMARY::module3_agriculture,hourly,module3_agriculture,target_role,,,primary target = target_et0_h,t+H,
+PRIMARY::module4_cooling,hourly,module4_cooling,target_role,,,primary target = target_cdh_hour,t+H,
+SECONDARY::module1_solar,hourly,module1_solar,target_role,,,secondary targets = target_ramp_pv,t+H,
+SECONDARY::module2_microclimate,hourly,module2_microclimate,target_role,,,secondary targets = target_wind_speed_10m,t+H,
+SECONDARY::module3_agriculture,hourly,module3_agriculture,target_role,,,secondary targets = target_et0_24h,t+H,
+SECONDARY::module4_cooling,hourly,module4_cooling,target_role,,,secondary targets = target_heat_index,t+H,
+et0_day,daily,Step2_daily,feature_daily,float32,mm/day,Sum of hourly ET0 over the calendar day (24 h),day d (feature day),no precipitation in source data; EDDI-style drought proxy
+t_mean,daily,Step2_daily,feature_daily,float32,degC,Daily mean temperature_2m,day d (feature day),no precipitation in source data; EDDI-style drought proxy
+t_max,daily,Step2_daily,feature_daily,float32,degC,Daily maximum temperature_2m,day d (feature day),no precipitation in source data; EDDI-style drought proxy
+t_min,daily,Step2_daily,feature_daily,float32,degC,Daily minimum temperature_2m,day d (feature day),no precipitation in source data; EDDI-style drought proxy
+rh_mean,daily,Step2_daily,feature_daily,float32,%,Daily mean relative humidity,day d (feature day),no precipitation in source data; EDDI-style drought proxy
+wind_mean,daily,Step2_daily,feature_daily,float32,km/h,Daily mean wind speed at 10 m,day d (feature day),no precipitation in source data; EDDI-style drought proxy
+cloud_mean,daily,Step2_daily,feature_daily,float32,%,Daily mean cloud cover,day d (feature day),no precipitation in source data; EDDI-style drought proxy
+ghi_sum,daily,Step2_daily,feature_daily,float32,Wh/m2,Daily sum of GHI hourly means (W/m2 * 1h),day d (feature day),no precipitation in source data; EDDI-style drought proxy
+ghi_ext_sum,daily,Step2_daily,feature_daily,float32,Wh/m2,Daily sum of extraterrestrial GHI,day d (feature day),no precipitation in source data; EDDI-style drought proxy
+kt_day,daily,Step2_daily,feature_daily,float32,ratio,Daily clearness index = ghi_sum / ghi_ext_sum,day d (feature day),no precipitation in source data; EDDI-style drought proxy
+kt_class,daily,Step2_daily,target_daily_support,int8,class 0/1/2,Cloudy < 0.35 <= Partly < 0.65 <= Clear (fixed thresholds),day d (target day),no precipitation in source data; EDDI-style drought proxy
+heat_index_max,daily,Step2_daily,feature_daily,float32,degC,Daily maximum heat index,day d (feature day),no precipitation in source data; EDDI-style drought proxy
+cdh_day,daily,Step2_daily,feature_daily,float32,degC*h,Daily sum of cdh_hour,day d (feature day),no precipitation in source data; EDDI-style drought proxy
+drought_7d,daily,Step2_daily,feature_daily,float32,z-score sum,EDDI-style 7-day rolling sum of (et0_day - smoothed train doy climatology)/train sd,day d (feature day),no precipitation in source data; EDDI-style drought proxy
+drought_30d,daily,Step2_daily,feature_daily,float32,z-score sum,EDDI-style 30-day rolling sum of standardised ET0 anomaly (climatology from train 2015-2024),day d (feature day),no precipitation in source data; EDDI-style drought proxy
+drought_90d,daily,Step2_daily,feature_daily,float32,z-score sum,EDDI-style 90-day rolling sum of standardised ET0 anomaly,day d (feature day),no precipitation in source data; EDDI-style drought proxy
+t_mean,daily_matrix,Step3_daily,feature,float32,degC,t_mean of feature day d (known at end of day d),day d,"daily model matrix: features from day d, targets of day d+1"
+t_max,daily_matrix,Step3_daily,feature,float32,degC,t_max of feature day d (known at end of day d),day d,"daily model matrix: features from day d, targets of day d+1"
+t_min,daily_matrix,Step3_daily,feature,float32,degC,t_min of feature day d (known at end of day d),day d,"daily model matrix: features from day d, targets of day d+1"
+rh_mean,daily_matrix,Step3_daily,feature,float32,%,rh_mean of feature day d (known at end of day d),day d,"daily model matrix: features from day d, targets of day d+1"
+wind_mean,daily_matrix,Step3_daily,feature,float32,km/h,wind_mean of feature day d (known at end of day d),day d,"daily model matrix: features from day d, targets of day d+1"
+cloud_mean,daily_matrix,Step3_daily,feature,float32,%,cloud_mean of feature day d (known at end of day d),day d,"daily model matrix: features from day d, targets of day d+1"
+et0_day,daily_matrix,Step3_daily,feature,float32,mm/day,et0_day of feature day d (known at end of day d),day d,"daily model matrix: features from day d, targets of day d+1"
+cdh_day,daily_matrix,Step3_daily,feature,float32,degC*h,cdh_day of feature day d (known at end of day d),day d,"daily model matrix: features from day d, targets of day d+1"
+heat_index_max,daily_matrix,Step3_daily,feature,float32,degC,heat_index_max of feature day d (known at end of day d),day d,"daily model matrix: features from day d, targets of day d+1"
+kt_day,daily_matrix,Step3_daily,feature,float32,ratio,kt_day of feature day d (known at end of day d),day d,"daily model matrix: features from day d, targets of day d+1"
+drought_7d,daily_matrix,Step3_daily,feature,float32,z-score sum,drought_7d of feature day d (known at end of day d),day d,"daily model matrix: features from day d, targets of day d+1"
+drought_30d,daily_matrix,Step3_daily,feature,float32,z-score sum,drought_30d of feature day d (known at end of day d),day d,"daily model matrix: features from day d, targets of day d+1"
+drought_90d,daily_matrix,Step3_daily,feature,float32,z-score sum,drought_90d of feature day d (known at end of day d),day d,"daily model matrix: features from day d, targets of day d+1"
+doy_sin,daily_matrix,Step3_daily,feature,float32,rad,Cyclical encoding of target day d+1 (doy_sin),day d+1,
+doy_cos,daily_matrix,Step3_daily,feature,float32,rad,Cyclical encoding of target day d+1 (doy_cos),day d+1,
+month_sin,daily_matrix,Step3_daily,feature,float32,rad,Cyclical encoding of target day d+1 (month_sin),day d+1,
+month_cos,daily_matrix,Step3_daily,feature,float32,rad,Cyclical encoding of target day d+1 (month_cos),day d+1,
+latitude,daily_matrix,static,feature,float32,deg,latitude (static),static,
+longitude,daily_matrix,static,feature,float32,deg,longitude (static),static,
+elevation,daily_matrix,static,feature,float32,m,elevation (static),static,
+target_kt_class,daily,M5_risk,target_classification,int8,class 0/1/2,kt_class of target day d+1 (day-ahead forecast: features from day d only),day d+1,XGBoost classifier
+target_drought_30d,daily,M3_agriculture,target_regression,float32,z-score sum,drought_30d of target day d+1,day d+1,secondary daily regression target
+feature_date,daily,meta,meta,timestamp[s],Asia/Bangkok date,Feature day d,d,
+target_date,daily,meta,meta,timestamp[s],Asia/Bangkok date,Target day d+1,d+1,

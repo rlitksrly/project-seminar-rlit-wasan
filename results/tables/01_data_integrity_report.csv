@@ -1,0 +1,33 @@
+﻿check_id,check,expected,actual,passed,detail
+L1,locations.csv row count,93,93,True,
+L2,locations.csv provinces,9,9,True,
+L3,locations.csv null cells,0,0,True,
+L4,"locations.csv unique (province, district)",93,93,True,
+f1_2015_2025_columns,f1_2015_2025: columns == expected 13,match,match,True,time; temperature_2m; relative_humidity_2m; wind_speed_10m; cloud_cover; shortwave_radiation; direct_normal_irradiance; diffuse_radiation; province; district; latitude; longitude; elevation
+f1_2015_2025_dtypes,f1_2015_2025: dtypes == source contract,match,match,True,
+f1_2015_2025_rows,f1_2015_2025: row count,8968176,8968176,True,
+f1_2015_2025_nulls,f1_2015_2025: null cells (all columns),0,0,True,
+f1_2015_2025_time_format,f1_2015_2025: time matches YYYY-MM-DDTHH:MM,8968176,8968176,True,no UTC offset suffix; wall-clock local time
+f1_2015_2025_time_parse,f1_2015_2025: all timestamps parse,8968176,8968176,True,
+f1_2015_2025_on_the_hour,f1_2015_2025: timestamps on exact hour,8968176,8968176,True,
+f2_2026_present_columns,f2_2026_present: columns == expected 13,match,match,True,time; temperature_2m; relative_humidity_2m; wind_speed_10m; cloud_cover; shortwave_radiation; direct_normal_irradiance; diffuse_radiation; province; district; latitude; longitude; elevation
+f2_2026_present_dtypes,f2_2026_present: dtypes == source contract,match,match,True,
+f2_2026_present_rows,f2_2026_present: row count,787896,787896,True,
+f2_2026_present_nulls,f2_2026_present: null cells (all columns),0,0,True,
+f2_2026_present_time_format,f2_2026_present: time matches YYYY-MM-DDTHH:MM,787896,787896,True,no UTC offset suffix; wall-clock local time
+f2_2026_present_time_parse,f2_2026_present: all timestamps parse,787896,787896,True,
+f2_2026_present_on_the_hour,f2_2026_present: timestamps on exact hour,787896,787896,True,
+M1,schema identical across the two parquet files,identical,identical,True,
+M2,no time overlap between files (file1 max < file2 min),file1_max < file2_min,2025-12-31T23:00 < 2026-01-01T00:00,True,
+M3,"every (province, district) matches locations.csv",0,0,True,
+M4,parquet coordinates vs locations.csv max abs delta,<= 1e-4,3.8e-06,True,degrees / metres (CSV rounding)
+G1,merged row count = districts x hours,9756072,9756072,True,
+G2,identical timestamp grid for all 93 districts,True,True,True,
+G3,"continuous hourly step (3600 s, no gaps)",True,True,True,
+G4,"rows sorted by (district_id, time)",True,True,True,
+G5,"duplicate (district_id, time) keys",0,0,True,
+G6,unique timestamps,104904,104904,True,
+G7,span hours = unique timestamps (no missing hour),104904,104904,True,
+G8,min/max timestamp,2015-01-01T00:00 .. 2026-12-19T23:00,2015-01-01T00:00 .. 2026-12-19T23:00,True,
+G9,timezone confirmed Asia/Bangkok (UTC+7),Asia/Bangkok,Asia/Bangkok wall-clock (source fetch timezone=Asia/Bangkok; no offset suffix; minute==0 all rows; stored as naive local timestamp + metadata),True,
+G10,column units documented in data dictionary,documented,"degC, %, km/h@10m, %, W/m2 (GHI/DNI/DHI), deg WGS84, m",True,

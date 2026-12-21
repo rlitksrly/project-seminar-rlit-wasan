@@ -1,0 +1,20 @@
+# Modeling / analytics stack for the offline pipeline (Step 1-4).
+# Kept separate from requirements.txt so the data-fetch GitHub Actions
+# (which install the fetch scripts' dependencies) stay untouched.
+# Install into the project venv created from Python 3.13:
+#   py -3.13 -m venv venv
+#   venv/Scripts/python.exe -m pip install -r requirements-models.txt
+
+pandas>=2.2
+numpy>=2.0
+pyarrow>=18.0
+PyYAML>=6.0
+
+# Step 4 (modeling, XAI, plots)
+scikit-learn>=1.5
+lightgbm>=4.3
+xgboost>=2.1
+shap>=0.46
+matplotlib>=3.8
+seaborn>=0.13
+torch>=2.4

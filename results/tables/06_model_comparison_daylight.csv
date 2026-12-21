@@ -1,0 +1,17 @@
+﻿module,target,model,subset,split,n,share_pct,MAE,RMSE,R2,notes
+module1_solar,target_p_pv,mlr,all,val,814680,100.0,0.026097,0.045994,0.969901,all rows
+module1_solar,target_p_pv,mlr,daylight,val,431416,52.96,0.04299,0.062088,0.940921,target_p_pv > 0 (sun-up hours with PV output)
+module1_solar,target_p_pv,mlr,all,test,787896,100.0,0.024736,0.042843,0.974584,all rows
+module1_solar,target_p_pv,mlr,daylight,test,417753,53.02,0.039452,0.057421,0.949666,target_p_pv > 0 (sun-up hours with PV output)
+module1_solar,target_p_pv,lgbm,all,val,814680,100.0,0.016393,0.036771,0.980762,all rows
+module1_solar,target_p_pv,lgbm,daylight,val,431416,52.96,0.030718,0.050525,0.960878,target_p_pv > 0 (sun-up hours with PV output)
+module1_solar,target_p_pv,lgbm,all,test,787896,100.0,0.014255,0.031818,0.985982,all rows
+module1_solar,target_p_pv,lgbm,daylight,test,417753,53.02,0.026653,0.043691,0.970859,target_p_pv > 0 (sun-up hours with PV output)
+module1_solar,target_p_pv,xgb,all,val,814680,100.0,0.016058,0.036433,0.981113,all rows
+module1_solar,target_p_pv,xgb,daylight,val,431416,52.96,0.03011,0.050064,0.961588,target_p_pv > 0 (sun-up hours with PV output)
+module1_solar,target_p_pv,xgb,all,test,787896,100.0,0.013965,0.031517,0.986246,all rows
+module1_solar,target_p_pv,xgb,daylight,test,417753,53.02,0.026129,0.043281,0.971404,target_p_pv > 0 (sun-up hours with PV output)
+module1_solar,target_p_pv,lstm,all,val,814680,100.0,0.022921,0.042753,0.973993,all rows
+module1_solar,target_p_pv,lstm,daylight,val,431416,52.96,0.039547,0.058152,0.948175,target_p_pv > 0 (sun-up hours with PV output)
+module1_solar,target_p_pv,lstm,all,test,787896,100.0,0.020849,0.038448,0.979531,all rows
+module1_solar,target_p_pv,lstm,daylight,test,417753,53.02,0.035021,0.051948,0.958803,target_p_pv > 0 (sun-up hours with PV output)

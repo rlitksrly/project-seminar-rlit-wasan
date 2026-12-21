@@ -1,0 +1,7 @@
+﻿model,split,true_class,pred_Cloudy,pred_Partly,pred_Clear
+xgb_classifier,val,Cloudy,0.532028,0.428826,0.039146
+xgb_classifier,val,Partly,0.19226,0.705726,0.102013
+xgb_classifier,val,Clear,0.000406,0.059074,0.94052
+xgb_classifier,test,Cloudy,0.675214,0.310541,0.014245
+xgb_classifier,test,Partly,0.144061,0.741026,0.114913
+xgb_classifier,test,Clear,0.014473,0.262698,0.722829

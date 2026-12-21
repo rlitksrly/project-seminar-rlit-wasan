@@ -1,0 +1,19 @@
+﻿check_id,check,expected,actual,passed,detail
+F1,daily reshape grid (hours = days x 24),104904,104904,True,
+S1,spatial weights: no self influence (diag == 0),0.0,0.000000,True,
+S2,spatial weights: rows sum to 1,1.0,1.000000..1.000000,True,
+S3,neighbours within 100.0 km (k=5),>= k all districts,min=2 max=5,True,districts with fewer than k inside radius fall back to k nearest
+F2,features hourly features with NaN after 24h warm-up,0,0,True,total NaN cells in raw feature arrays (incl. warm-up) = 4929
+F3,P_PV == 0 when all radiation inputs are 0 (no sun),0.0,0,True,"Open-Meteo radiation is an hourly mean, solar geometry is instantaneous; boundary hours may have small positive radiation when ghi_ext=0"
+F4,P_PV physically plausible range (kW/kWp),0 .. 1.2,0.000 .. 0.928,True,
+F5,POA irradiance non-negative,>= 0,min=0,True,
+F6,cell temperature >= air temperature,>= 0,min(Tcell-T)=0,True,
+F7,ET0 hourly range (mm/h),0 .. 2.0,0.000 .. 0.949,True,
+F8,ET0 daily mean (mm/day),1.5 .. 7.0,4.07,True,daily min=0.20 max=9.23
+F9,VPD >= 0 kPa,>= 0,min=0,True,
+F10,Heat Index >= air temperature,>= 0,min(HI-T)=0,True,
+F11,CDH hourly range (degC*h),0 .. 25,0.00 .. 18.70,True,
+F12,"Kt hourly range (0..1.5), daytime range",0 .. 1.5,all=0.000..1.500; day(g_ext>=20)=0.000..1.500,True,
+F13,Kt daily range,0 .. 1.2,0.039 .. 0.753,True,
+F14,PV ramp magnitude max (kW/kWp per hour),<= 1.5,0.721,True,
+F15,daily Kt class distribution (Cloudy/Partly/Clear rows),sum = daily rows,43910 / 309026 / 53567,True,rule: Cloudy < 0.35 <= Partly < 0.65 <= Clear (mode=fixed)

@@ -1,0 +1,14 @@
+﻿check_id,check,expected,actual,passed,detail
+H1,hourly matrix rows = districts x (T - warmup - H),9753747,9753747,True,"T=104904, warmup=24, H=1"
+H2_train,NaN cells in hourly train matrix (features + targets),0,0,True,
+H2_val,NaN cells in hourly val matrix (features + targets),0,0,True,
+H2_test,NaN cells in hourly test matrix (features + targets),0,0,True,
+H3,total NaN cells in hourly matrix,0,0,True,
+H4,hourly rows split shares (train/val/test),2015-2024 / 2025 / 2026,8151171 / 814680 / 787896,True,"{'train_years': [2015, 2024], 'val_years': [2025, 2025], 'test_years': [2026, 2026]}"
+H5,val target range inside 2025,2025-01-01..2025-12-31,2025-01-01 00:00:00 .. 2025-12-31 23:00:00,True,
+H6,test target range inside 2026,2026-01-01..2026-12-19,2026-01-01 00:00:00 .. 2026-12-19 23:00:00,True,
+H7,train target range inside 2015-2024,2015..2024,2015-01-02 01:00:00 .. 2024-12-31 23:00:00,True,
+H8,scaler rows == train rows,8151171,8151171,True,
+H9,daily matrix rows = districts x valid days,398133,True,True,valid days = 4281 (dropped 89 warm-up days)
+H10,"daily target classes within {0,1,2}","{0,1,2}","[0, 1, 2]",True,
+H11,"temporal ordering assertion (features <= t, target = t + H, split by target year)",True,True,True,feature_time max = target_time max - H for every row; no future rows used in lags/rolling
